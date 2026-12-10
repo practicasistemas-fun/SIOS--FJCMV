@@ -55,6 +55,35 @@ module.exports = {
     },
   },
 
+  // ── Agenda de citas: un paciente puede tener varias citas en fechas/horas distintas,
+  //    pero no dos citas a la misma hora, y el profesional/consultorio no se cruzan.
+  citas: {
+    async beforeSave(data, { conn, prev }) {
+      const d = { ...prev, ...data };
+      if (['Cancelada', 'Inasistencia'].includes(d.estado)) return;
+      const hora = String(d.hora || '').slice(0, 5);
+      const activas = "estado NOT IN ('Cancelada','Inasistencia')";
+      const fechaTxt = String(d.fecha).split('-').reverse().join('/');
+
+      const [[p]] = await conn.query(
+        `SELECT id FROM citas WHERE paciente_id = ? AND fecha = ? AND LEFT(hora,5) = ? AND ${activas} AND id <> ?`,
+        [d.paciente_id, d.fecha, hora, prev?.id || 0]);
+      if (p) throw new HttpError(409, `El paciente ya tiene una cita el ${fechaTxt} a las ${hora}`);
+
+      const [[pr]] = await conn.query(
+        `SELECT id FROM citas WHERE profesional_id = ? AND fecha = ? AND LEFT(hora,5) = ? AND ${activas} AND id <> ?`,
+        [d.profesional_id, d.fecha, hora, prev?.id || 0]);
+      if (pr) throw new HttpError(409, `El profesional ya tiene otra cita el ${fechaTxt} a las ${hora}`);
+
+      if (d.consultorio_id) {
+        const [[co]] = await conn.query(
+          `SELECT id FROM citas WHERE consultorio_id = ? AND fecha = ? AND LEFT(hora,5) = ? AND ${activas} AND id <> ?`,
+          [d.consultorio_id, d.fecha, hora, prev?.id || 0]);
+        if (co) throw new HttpError(409, `El consultorio está ocupado el ${fechaTxt} a las ${hora}`);
+      }
+    },
+  },
+
   // ── Facturación
   facturas: {
     async afterSave(row, { conn }) { await recalcularFactura(conn, row.id); },
@@ -177,7 +206,7 @@ module.exports = {
     },
   },
 
-  // ── Presupuestos
+  // ── Presupuesto (dentro de Inventarios)
   apropiaciones: {
     async beforeSave(data, { prev }) {
       data.valor_definitivo = n(data.valor_inicial ?? prev?.valor_inicial)
@@ -190,33 +219,4 @@ module.exports = {
     },
   },
 
-  // ── Hospitalización (censo de camas)
-  ingresos_hospitalarios: {
-    async beforeSave(data, { conn, isCreate, prev }) {
-      if (data.cama_id && (isCreate || data.cama_id !== prev?.cama_id)) {
-        const [[c]] = await conn.query('SELECT estado FROM camas WHERE id = ? FOR UPDATE', [data.cama_id]);
-        if (c && c.estado !== 'Disponible') throw new HttpError(400, `La cama no está disponible (estado: ${c.estado})`);
-      }
-    },
-    async afterSave(row, { conn, prev }) {
-      if (prev && prev.cama_id !== row.cama_id) await conn.query("UPDATE camas SET estado='Disponible' WHERE id=?", [prev.cama_id]);
-      const estadoCama = row.estado === 'Hospitalizado' ? 'Ocupada' : 'Disponible';
-      await conn.query('UPDATE camas SET estado=? WHERE id=?', [estadoCama, row.cama_id]);
-    },
-    async afterDelete(prev, { conn }) { await conn.query("UPDATE camas SET estado='Disponible' WHERE id=?", [prev.cama_id]); },
-  },
-  egresos_hospitalarios: {
-    async afterSave(row, { conn }) {
-      await conn.query("UPDATE ingresos_hospitalarios SET estado='Egresado' WHERE id=?", [row.ingreso_id]);
-      await conn.query("UPDATE camas c JOIN ingresos_hospitalarios i ON i.cama_id=c.id SET c.estado='Disponible' WHERE i.id=?", [row.ingreso_id]);
-    },
-  },
-
-  // ── Urgencias
-  egresos_urgencias: {
-    async afterSave(row, { conn }) {
-      const estado = { Alta: 'Alta', 'Hospitalización': 'Hospitalizado', 'Remisión': 'Remitido' }[row.tipo_egreso] || 'Alta';
-      await conn.query('UPDATE atenciones_urgencias SET estado=? WHERE id=?', [estado, row.atencion_id]);
-    },
-  },
 };

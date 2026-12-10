@@ -2,7 +2,7 @@
 
 **Fundación Desarrollo Humano Juan Carlos Marrugo Vega** · *Es como estar en casa!*
 
-Sistema de información con 14 módulos operativos + **Actualizar** y **Salir**.
+Sistema de información con 8 módulos operativos + **Actualizar** y **Salir**.
 La interfaz usa el logo y la paleta institucional de la Fundación:
 
 | Color | Uso |
@@ -30,7 +30,7 @@ La interfaz usa el logo y la paleta institucional de la Fundación:
 cd backend
 cp .env.example .env        # ajuste usuario/clave de MySQL
 npm install
-npm run db:init             # crea BD, 74 tablas, llaves foráneas y datos demo
+npm run db:init             # crea BD, 54 tablas, llaves foráneas y datos demo
 npm run dev                 # http://localhost:3000
 ```
 
@@ -43,8 +43,8 @@ npm start                   # http://localhost:4200
 
 **Usuario demo:** `admin` / `Admin123*`
 
-> **¿Ya tenía la base `vitalis_his` de la versión anterior?** Las tablas nuevas o modificadas
-> (Talento Humano) no se agregan solas. En desarrollo ejecute `npm run db:reset`
+> **¿Ya tenía una base creada con una versión anterior?** Las tablas nuevas o modificadas
+> no se agregan solas. En desarrollo ejecute `npm run db:reset`
 > (borra y recrea la base `funjcmv` con datos demo).
 
 ---
@@ -53,22 +53,26 @@ npm start                   # http://localhost:4200
 
 | Módulo | Opciones |
 |---|---|
-| **Administración** | Usuarios · Roles y permisos · Sedes · Entidades/EPS · Especialidades · Profesionales · Consultorios · Parámetros |
-| **Servicios Ambulatorios** | Pacientes · Agenda de citas · Historia clínica/Consultas · Órdenes médicas · Incapacidades |
+| **Administración** | Usuarios · Roles y permisos · Sedes · Entidades/EPS · Especialidades · Profesionales · Consultorios · Parámetros · Bitácora de auditoría |
+| **Servicios Ambulatorios** | Pacientes · Agenda de citas (incluye *Agendar varias citas*) · Historia clínica/Consultas · Órdenes médicas · Incapacidades |
 | **Facturación** | Tarifario CUPS · Contratos · Facturas · Detalle de facturas · Glosas · Recaudos |
 | **Contabilidad** | Terceros · Centros de costo · Plan de cuentas (PUC) · Comprobantes · Movimientos |
-| **Radiología** | Equipos · Catálogo de estudios · Órdenes/Agenda · Informes |
-| **Urgencias** | Triage · Atenciones · Observación · Egresos |
-| **Inventarios** | Productos · Bodegas · Proveedores · Órdenes de compra · Movimientos (Kardex) |
+| **Inventarios** | *Inventario:* Productos · Bodegas · Proveedores · Órdenes de compra · Movimientos (Kardex) — *Presupuesto:* Rubros · Apropiaciones · CDP · Registros presupuestales · Traslados |
 | **Talento Humano** | Aspirantes/Selección · Cargos · Empleados (nómina) · Contratación por nómina · Liquidación de nómina · Contratistas OPS · Contratación OPS · Cuentas de cobro OPS · Novedades · Turnos |
-| **Laboratorio** | Catálogo de exámenes · Órdenes · Toma de muestras · Resultados |
 | **Promoción y Prevención** | Programas · Inscripciones · Controles · Vacunación |
-| **Presupuestos** | Rubros · Apropiaciones · CDP · Registros presupuestales · Traslados |
-| **Auditoría** | Bitácora del sistema · Auditoría de cuentas · Hallazgos y planes de mejora |
-| **Hospitalización** | Ingresos · Censo de camas · Pabellones · Evoluciones (SOAP) · Notas de enfermería · Egresos |
 | **Farmacia** | Medicamentos · Fórmulas · Detalle de fórmulas · Dispensación · Devoluciones |
 | **Actualizar** | Versión del servidor, novedades y sincronización de módulos/permisos |
 | **Salir** | Cierre de sesión |
+
+### Agenda: varias citas para un mismo paciente
+
+En **Servicios Ambulatorios → Agenda de citas**, el botón **Agendar varias citas** abre un panel donde:
+1. Se elige el paciente (muestra las citas próximas que ya tiene), el profesional, el consultorio y el tipo de cita.
+2. Se agregan fechas una por una, o se **genera una serie**: desde una fecha, a una hora, con frecuencia
+   diaria, semanal, cada 15 días o mensual, y el número de citas (máximo 60). Puede pasar al lunes
+   las fechas que caen en domingo.
+3. Al guardar se crean todas en una sola operación (`POST /api/citas/lote`). Si alguna fecha choca con
+   otra cita del paciente, del profesional o del consultorio, no se guarda ninguna y se indica cuál falla.
 
 ### Talento Humano: contratación por nómina y por OPS
 
@@ -99,13 +103,13 @@ Los valores (SMMLV 2026 = $1.750.905, auxilio de transporte = $249.095, porcenta
 - Facturas: subtotal y total se recalculan con el detalle, copago y descuento.
 - Kardex: cada movimiento de inventario suma o resta stock y valida que no quede negativo.
 - Farmacia: dispensar descuenta stock y las devoluciones lo reintegran.
-- Hospitalización: el ingreso ocupa la cama (que debe estar disponible) y el egreso la libera.
-- Urgencias: el egreso actualiza el estado de la atención.
+- Agenda: un paciente puede tener varias citas en fechas distintas; no se permite que el paciente,
+  el profesional o el consultorio tengan dos citas a la misma fecha y hora (las canceladas no cuentan).
 - Contabilidad: totales débito/crédito del comprobante.
 - Nómina, contratos de nómina, contratos OPS y cuentas de cobro (ver sección anterior).
 - Apropiaciones (valor definitivo) calculadas.
 - Usuarios: contraseñas con bcrypt.
-- **Toda** creación, edición y eliminación queda en la bitácora de Auditoría.
+- **Toda** creación, edición y eliminación queda en la bitácora (Administración → Bitácora de auditoría).
 
 ---
 
@@ -154,6 +158,7 @@ funjcmv/
 | GET | `/api/:entidad?page=1&size=20&q=texto&sort=campo&dir=asc&campo=valor` | Listado paginado con filtros |
 | GET | `/api/:entidad/options?q=` | `[{ id, label }]` para selects |
 | GET/PUT/DELETE | `/api/:entidad/:id` | Detalle / editar / eliminar |
+| POST | `/api/citas/lote` | `{ paciente_id, profesional_id, consultorio_id, tipo, motivo, fechas: [{fecha, hora}] }` |
 | POST | `/api/:entidad` | Crear |
 
 ---
@@ -178,12 +183,12 @@ Todo corre en la misma transacción.
 
 ### Pantallas personalizadas
 Cuando una opción necesite algo más que el CRUD (por ejemplo, una historia clínica con pestañas,
-una agenda tipo calendario o el mapa de camas), cree un componente en `pages/` y añada una ruta
+una agenda tipo calendario), cree un componente en `pages/` y añada una ruta
 antes de `:entidad` en `module` dentro de `app.routes.ts`.
 
 ### Ideas de siguiente fase (roadmap)
 - [ ] Factura electrónica DIAN y generación de **RIPS** (JSON, Res. 2275/2023)
-- [ ] Agenda en vista calendario y mapa visual de camas
+- [ ] Agenda en vista calendario
 - [ ] Historia clínica con pestañas y PDF de epicrisis/fórmula
 - [ ] Autocompletar en selects grandes (pacientes) en lugar de lista de 50
 - [ ] Reportes (ventas por EPS, ocupación, kardex valorizado)

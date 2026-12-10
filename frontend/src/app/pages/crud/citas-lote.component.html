@@ -1,0 +1,108 @@
+<div class="overlay" (click)="cerrar.emit()"></div>
+<aside class="drawer">
+  <header>
+    <div>
+      <small>Agenda de citas</small>
+      <h3>Agendar varias citas a un paciente</h3>
+    </div>
+    <button class="btn btn-ghost btn-icon" (click)="cerrar.emit()"><span class="icon">close</span></button>
+  </header>
+
+  <div class="body">
+    <div class="field wide">
+      <label>Paciente <span class="req">*</span></label>
+      <select class="input" [(ngModel)]="form.paciente_id" (ngModelChange)="cambioPaciente()">
+        <option [ngValue]="null">— Seleccione —</option>
+        @for (o of pacientes(); track o.id) { <option [ngValue]="o.id">{{ o.label }}</option> }
+      </select>
+    </div>
+
+    @if (form.paciente_id) {
+      <div class="field wide">
+        <label>Citas próximas que ya tiene el paciente</label>
+        <div class="agenda">
+          @for (c of citasPaciente(); track c.id) {
+            <span class="badge" [class.cancel]="c.estado === 'Cancelada'" [title]="c.profesional_id__label || ''">
+              {{ fechaTxt(c.fecha) }} · {{ c.hora.slice(0, 5) }}
+            </span>
+          } @empty { <span class="hint">No tiene citas programadas.</span> }
+        </div>
+      </div>
+    }
+
+    <div class="field">
+      <label>Profesional <span class="req">*</span></label>
+      <select class="input" [(ngModel)]="form.profesional_id">
+        <option [ngValue]="null">— Seleccione —</option>
+        @for (o of profesionales(); track o.id) { <option [ngValue]="o.id">{{ o.label }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label>Consultorio</label>
+      <select class="input" [(ngModel)]="form.consultorio_id">
+        <option [ngValue]="null">— Sin asignar —</option>
+        @for (o of consultorios(); track o.id) { <option [ngValue]="o.id">{{ o.label }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label>Tipo de cita</label>
+      <select class="input" [(ngModel)]="form.tipo">
+        @for (t of tipos; track t) { <option [ngValue]="t">{{ t }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label>Motivo</label>
+      <input class="input" [(ngModel)]="form.motivo" placeholder="Ej.: controles de terapia">
+    </div>
+
+    <div class="sec"><span class="icon">auto_awesome</span> Generar fechas automáticamente</div>
+    <div class="serie">
+      <div class="field"><label>Desde</label><input class="input" type="date" [(ngModel)]="serie.desde"></div>
+      <div class="field"><label>Hora</label><input class="input" type="time" [(ngModel)]="serie.hora"></div>
+      <div class="field">
+        <label>Frecuencia</label>
+        <select class="input" [(ngModel)]="serie.frecuencia">
+          <option value="1">Diaria</option>
+          <option value="7">Semanal</option>
+          <option value="15">Cada 15 días</option>
+          <option value="mes">Mensual</option>
+        </select>
+      </div>
+      <div class="field"><label>N° de citas</label><input class="input" type="number" min="1" max="60" [(ngModel)]="serie.cantidad"></div>
+      <label class="chk" style="grid-column: 1 / 4">
+        <input type="checkbox" [(ngModel)]="serie.omitirDomingos"> Pasar al lunes las fechas que caigan en domingo
+      </label>
+      <button class="btn btn-primary gen" type="button" (click)="generarSerie()"><span class="icon">event_repeat</span> Generar</button>
+    </div>
+
+    <div class="sec">
+      <span class="icon">event_note</span> Fechas de las citas ({{ fechas().length }})
+    </div>
+    <div class="lista">
+      @for (f of fechas(); track $index; let i = $index) {
+        <div class="fila" [class.dup]="repetidas().has(i)">
+          <span class="n">{{ i + 1 }}</span>
+          <input class="input" type="date" [value]="f.fecha" (change)="actualizar(i, 'fecha', $any($event.target).value)">
+          <input class="input" type="time" [value]="f.hora" (change)="actualizar(i, 'hora', $any($event.target).value)">
+          <span class="dia">{{ dia(f.fecha) }}</span>
+          <button class="btn btn-ghost btn-icon del" type="button" title="Quitar" (click)="quitar(i)"><span class="icon">close</span></button>
+        </div>
+      } @empty {
+        <div class="vacio">Agregue fechas una por una o genere una serie.</div>
+      }
+      @if (repetidas().size) { <span class="hint" style="color: var(--danger)">Hay fechas con la misma hora repetidas.</span> }
+      <div style="display: flex; gap: 8px; margin-top: 4px">
+        <button class="btn" type="button" (click)="agregar()"><span class="icon">add</span> Agregar fecha</button>
+        @if (fechas().length) { <button class="btn btn-ghost" type="button" (click)="limpiar()">Limpiar</button> }
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <button class="btn" type="button" (click)="cerrar.emit()">Cancelar</button>
+    <button class="btn btn-primary" type="button" [disabled]="!valido() || guardando()" (click)="guardar()">
+      <span class="icon">event_available</span>
+      {{ guardando() ? 'Asignando…' : 'Asignar ' + fechas().length + ' cita' + (fechas().length === 1 ? '' : 's') }}
+    </button>
+  </footer>
+</aside>

@@ -16,9 +16,9 @@ async function seed(conn) {
   console.log('Cargando datos de ejemplo…');
   await insertIfEmpty(conn, 'roles', [
     { nombre: 'Administrador', modulos: '*', descripcion: 'Acceso total' },
-    { nombre: 'Médico', modulos: 'amb,urg,hos,lab,rad,far,pyp', descripcion: 'Personal asistencial' },
-    { nombre: 'Facturador', modulos: 'fac,con,aud,pre', descripcion: 'Área financiera' },
-    { nombre: 'Talento Humano', modulos: 'rh,pre', descripcion: 'Contratación OPS, nómina y novedades del personal' },
+    { nombre: 'Médico', modulos: 'amb,far,pyp', descripcion: 'Personal asistencial' },
+    { nombre: 'Facturador', modulos: 'fac,con,inv', descripcion: 'Área financiera' },
+    { nombre: 'Talento Humano', modulos: 'rh', descripcion: 'Contratación OPS, nómina y novedades del personal' },
   ]);
   await insertIfEmpty(conn, 'sedes', [
     { codigo_habilitacion: '230010000001', nombre: 'Sede Principal FUNJCMV', nit: '900000001-1', direccion: 'Calle 1 # 2-3', telefono: '6040000000', ciudad: 'Montería', activo: 1 },
@@ -64,23 +64,13 @@ async function seed(conn) {
     { codigo_cum: '19900001-1', nombre: 'Acetaminofén', principio_activo: 'Paracetamol', concentracion: '500 mg', forma_farmaceutica: 'Tableta', via: 'Oral', pbs: 1, controlado: 0, stock: 500, stock_minimo: 100, precio: 150, activo: 1 },
     { codigo_cum: '19900002-1', nombre: 'Amoxicilina', principio_activo: 'Amoxicilina', concentracion: '500 mg', forma_farmaceutica: 'Cápsula', via: 'Oral', pbs: 1, controlado: 0, stock: 200, stock_minimo: 50, precio: 400, activo: 1 },
   ]);
-  await insertIfEmpty(conn, 'pabellones', [{ codigo: 'P1', nombre: 'Piso 1 - Medicina interna', servicio: 'Medicina interna', sede_id: 1 }]);
-  await insertIfEmpty(conn, 'camas', [
-    { codigo: '101', pabellon_id: 1, tipo: 'Adulto', estado: 'Disponible' },
-    { codigo: '102', pabellon_id: 1, tipo: 'Adulto', estado: 'Disponible' },
-    { codigo: '103', pabellon_id: 1, tipo: 'Adulto', estado: 'Mantenimiento' },
-  ]);
-  await insertIfEmpty(conn, 'examenes_lab', [
-    { codigo_cups: '902210', nombre: 'Hemograma', seccion: 'Hematología', tipo_muestra: 'Sangre', activo: 1 },
-    { codigo_cups: '903841', nombre: 'Glicemia', seccion: 'Química', tipo_muestra: 'Sangre', valor_referencia: '70 - 100', unidad: 'mg/dL', activo: 1 },
-  ]);
   await insertIfEmpty(conn, 'programas_pyp', [
     { codigo: 'RCV', nombre: 'Riesgo cardiovascular', poblacion_objetivo: 'Adultos hipertensos y diabéticos', activo: 1 },
     { codigo: 'CYD', nombre: 'Crecimiento y desarrollo', poblacion_objetivo: 'Niños de 0 a 10 años', activo: 1 },
   ]);
   await insertIfEmpty(conn, 'parametros', [
     { clave: 'factura.prefijo', valor: 'FE', descripcion: 'Prefijo de facturación electrónica' },
-    { clave: 'sistema.version', valor: '0.2.0', descripcion: 'Versión instalada' },
+    { clave: 'sistema.version', valor: '0.3.0', descripcion: 'Versión instalada' },
     { clave: 'nomina.smmlv', valor: '1750905', descripcion: 'Salario mínimo legal mensual vigente 2026 (Decreto 1470 de 2025). Actualizar cada año' },
     { clave: 'nomina.auxilio_transporte', valor: '249095', descripcion: 'Auxilio de transporte mensual 2026 (aplica hasta 2 SMMLV)' },
     { clave: 'nomina.salud_empleado', valor: '4', descripcion: '% de salud a cargo del trabajador' },

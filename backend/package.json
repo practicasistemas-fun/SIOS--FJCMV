@@ -1,6 +1,6 @@
 {
   "name": "funjcmv-backend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "API REST del sistema de información de FUNJCMV — Fundación Desarrollo Humano Juan Carlos Marrugo Vega",
   "main": "src/server.js",
   "scripts": {

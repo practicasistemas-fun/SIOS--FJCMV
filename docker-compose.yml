@@ -1,3 +1,4 @@
+# Base de datos MySQL para desarrollo:  docker compose up -d
 services:
   mysql:
     image: mysql:8.0

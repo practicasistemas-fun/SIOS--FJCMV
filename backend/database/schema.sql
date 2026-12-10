@@ -93,6 +93,18 @@ CREATE TABLE IF NOT EXISTS `parametros` (
   `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY `uq_parametros_clave` (`clave`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `auditoria_log` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `fecha` DATETIME NULL,
+  `usuario` VARCHAR(150) NULL,
+  `accion` VARCHAR(20) NULL,
+  `entidad` VARCHAR(60) NULL,
+  `registro_id` INT NULL,
+  `detalle` TEXT NULL,
+  `ip` VARCHAR(45) NULL,
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `pacientes` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
   `tipo_documento` ENUM('CC','TI','RC','CE','PA','PPT','NIT') NOT NULL,
@@ -323,109 +335,6 @@ CREATE TABLE IF NOT EXISTS `movimientos_contables` (
   KEY `ix_movimientos_contables_tercero_id` (`tercero_id`),
   KEY `ix_movimientos_contables_centro_costo_id` (`centro_costo_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `equipos_imagen` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `codigo` VARCHAR(20) NULL,
-  `nombre` VARCHAR(150) NOT NULL,
-  `modalidad` ENUM('RX','TAC','RM','Ecografía','Mamografía','Densitometría') NULL,
-  `sala` VARCHAR(150) NULL,
-  `estado` ENUM('Operativo','Mantenimiento','Fuera de servicio') NULL DEFAULT 'Operativo',
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `estudios_imagen` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `codigo_cups` VARCHAR(20) NULL,
-  `nombre` VARCHAR(150) NOT NULL,
-  `modalidad` ENUM('RX','TAC','RM','Ecografía','Mamografía','Densitometría') NULL,
-  `preparacion` TEXT NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `ordenes_imagen` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `paciente_id` INT NOT NULL,
-  `profesional_id` INT NULL,
-  `estudio_id` INT NOT NULL,
-  `equipo_id` INT NULL,
-  `fecha_programada` DATETIME NULL,
-  `prioridad` ENUM('Rutina','Prioritario','Urgente') NULL DEFAULT 'Rutina',
-  `estado` ENUM('Solicitada','Programada','Realizada','Informada','Cancelada') NULL DEFAULT 'Solicitada',
-  `indicacion` TEXT NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_ordenes_imagen_paciente_id` (`paciente_id`),
-  KEY `ix_ordenes_imagen_profesional_id` (`profesional_id`),
-  KEY `ix_ordenes_imagen_estudio_id` (`estudio_id`),
-  KEY `ix_ordenes_imagen_equipo_id` (`equipo_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `informes_imagen` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `orden_id` INT NOT NULL,
-  `radiologo_id` INT NOT NULL,
-  `fecha` DATETIME NOT NULL,
-  `hallazgos` TEXT NOT NULL,
-  `conclusion` TEXT NULL,
-  `estado` ENUM('Preliminar','Final') NULL DEFAULT 'Preliminar',
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_informes_imagen_orden_id` (`orden_id`),
-  KEY `ix_informes_imagen_radiologo_id` (`radiologo_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `triage` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `paciente_id` INT NOT NULL,
-  `fecha_hora` DATETIME NOT NULL,
-  `nivel` ENUM('I','II','III','IV','V') NOT NULL,
-  `motivo` TEXT NOT NULL,
-  `ta` VARCHAR(10) NULL,
-  `fc` INT NULL,
-  `fr` INT NULL,
-  `temperatura` DECIMAL(12,2) NULL,
-  `spo2` INT NULL,
-  `profesional_id` INT NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_triage_paciente_id` (`paciente_id`),
-  KEY `ix_triage_profesional_id` (`profesional_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `atenciones_urgencias` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `paciente_id` INT NOT NULL,
-  `triage_id` INT NULL,
-  `profesional_id` INT NULL,
-  `fecha_ingreso` DATETIME NOT NULL,
-  `diagnostico_cie10` VARCHAR(10) NULL,
-  `conducta` TEXT NULL,
-  `estado` ENUM('En atención','Observación','Hospitalizado','Remitido','Alta') NULL DEFAULT 'En atención',
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_atenciones_urgencias_paciente_id` (`paciente_id`),
-  KEY `ix_atenciones_urgencias_triage_id` (`triage_id`),
-  KEY `ix_atenciones_urgencias_profesional_id` (`profesional_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `observacion_urgencias` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `atencion_id` INT NOT NULL,
-  `fecha_hora` DATETIME NOT NULL,
-  `nota` TEXT NOT NULL,
-  `profesional_id` INT NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_observacion_urgencias_atencion_id` (`atencion_id`),
-  KEY `ix_observacion_urgencias_profesional_id` (`profesional_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `egresos_urgencias` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `atencion_id` INT NOT NULL,
-  `fecha_hora` DATETIME NOT NULL,
-  `tipo_egreso` ENUM('Alta','Hospitalización','Remisión','Voluntario','Fallecido') NOT NULL,
-  `diagnostico_cie10` VARCHAR(10) NULL,
-  `indicaciones` TEXT NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_egresos_urgencias_atencion_id` (`atencion_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `productos` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
   `codigo` VARCHAR(30) NOT NULL,
@@ -493,6 +402,68 @@ CREATE TABLE IF NOT EXISTS `movimientos_inventario` (
   `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY `ix_movimientos_inventario_producto_id` (`producto_id`),
   KEY `ix_movimientos_inventario_bodega_id` (`bodega_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `rubros_presupuestales` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `codigo` VARCHAR(30) NOT NULL,
+  `nombre` VARCHAR(150) NOT NULL,
+  `tipo` ENUM('Ingreso','Gasto') NOT NULL,
+  `nivel` INT NULL,
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uq_rubros_presupuestales_codigo` (`codigo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `apropiaciones` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `vigencia` INT NOT NULL,
+  `rubro_id` INT NOT NULL,
+  `valor_inicial` DECIMAL(14,2) NOT NULL,
+  `adiciones` DECIMAL(14,2) NULL DEFAULT 0,
+  `reducciones` DECIMAL(14,2) NULL DEFAULT 0,
+  `valor_definitivo` DECIMAL(14,2) NULL,
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY `ix_apropiaciones_rubro_id` (`rubro_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `cdp` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `numero` VARCHAR(30) NOT NULL,
+  `fecha` DATE NOT NULL,
+  `rubro_id` INT NOT NULL,
+  `valor` DECIMAL(14,2) NOT NULL,
+  `objeto` TEXT NULL,
+  `estado` ENUM('Expedido','Comprometido','Anulado') NULL DEFAULT 'Expedido',
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uq_cdp_numero` (`numero`),
+  KEY `ix_cdp_rubro_id` (`rubro_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `registros_presupuestales` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `numero` VARCHAR(30) NOT NULL,
+  `cdp_id` INT NOT NULL,
+  `tercero_id` INT NOT NULL,
+  `fecha` DATE NOT NULL,
+  `valor` DECIMAL(14,2) NOT NULL,
+  `objeto` TEXT NULL,
+  `estado` ENUM('Vigente','Anulado','Pagado') NULL DEFAULT 'Vigente',
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uq_registros_presupuestales_numero` (`numero`),
+  KEY `ix_registros_presupuestales_cdp_id` (`cdp_id`),
+  KEY `ix_registros_presupuestales_tercero_id` (`tercero_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `traslados_presupuestales` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `fecha` DATE NOT NULL,
+  `rubro_origen_id` INT NOT NULL,
+  `rubro_destino_id` INT NOT NULL,
+  `valor` DECIMAL(14,2) NOT NULL,
+  `acto_administrativo` VARCHAR(150) NULL,
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY `ix_traslados_presupuestales_rubro_origen_id` (`rubro_origen_id`),
+  KEY `ix_traslados_presupuestales_rubro_destino_id` (`rubro_destino_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `aspirantes` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -689,59 +660,6 @@ CREATE TABLE IF NOT EXISTS `turnos` (
   `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY `ix_turnos_empleado_id` (`empleado_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `examenes_lab` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `codigo_cups` VARCHAR(20) NULL,
-  `nombre` VARCHAR(150) NOT NULL,
-  `seccion` ENUM('Hematología','Química','Inmunología','Microbiología','Uroanálisis','Coprología','Otro') NULL,
-  `tipo_muestra` ENUM('Sangre','Orina','Heces','Secreción','Otro') NULL,
-  `valor_referencia` VARCHAR(150) NULL,
-  `unidad` VARCHAR(20) NULL,
-  `activo` TINYINT(1) NULL DEFAULT 1,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `ordenes_lab` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `paciente_id` INT NOT NULL,
-  `profesional_id` INT NULL,
-  `fecha` DATETIME NOT NULL,
-  `prioridad` ENUM('Rutina','Urgente') NULL DEFAULT 'Rutina',
-  `estado` ENUM('Solicitada','Muestra tomada','En proceso','Validada','Entregada') NULL DEFAULT 'Solicitada',
-  `observaciones` TEXT NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_ordenes_lab_paciente_id` (`paciente_id`),
-  KEY `ix_ordenes_lab_profesional_id` (`profesional_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `muestras_lab` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `orden_id` INT NOT NULL,
-  `tipo_muestra` ENUM('Sangre','Orina','Heces','Secreción','Otro') NOT NULL,
-  `codigo_barras` VARCHAR(40) NULL,
-  `fecha_toma` DATETIME NOT NULL,
-  `tomada_por` VARCHAR(150) NULL,
-  `estado` ENUM('Tomada','Recibida','Rechazada') NULL DEFAULT 'Tomada',
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_muestras_lab_orden_id` (`orden_id`),
-  UNIQUE KEY `uq_muestras_lab_codigo_barras` (`codigo_barras`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `resultados_lab` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `orden_id` INT NOT NULL,
-  `examen_id` INT NOT NULL,
-  `resultado` VARCHAR(150) NOT NULL,
-  `unidad` VARCHAR(20) NULL,
-  `valor_referencia` VARCHAR(150) NULL,
-  `observacion` TEXT NULL,
-  `validado_por` VARCHAR(150) NULL,
-  `fecha_validacion` DATETIME NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_resultados_lab_orden_id` (`orden_id`),
-  KEY `ix_resultados_lab_examen_id` (`examen_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `programas_pyp` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
   `codigo` VARCHAR(20) NULL,
@@ -789,176 +707,6 @@ CREATE TABLE IF NOT EXISTS `vacunacion` (
   `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY `ix_vacunacion_paciente_id` (`paciente_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `rubros_presupuestales` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `codigo` VARCHAR(30) NOT NULL,
-  `nombre` VARCHAR(150) NOT NULL,
-  `tipo` ENUM('Ingreso','Gasto') NOT NULL,
-  `nivel` INT NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY `uq_rubros_presupuestales_codigo` (`codigo`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `apropiaciones` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `vigencia` INT NOT NULL,
-  `rubro_id` INT NOT NULL,
-  `valor_inicial` DECIMAL(14,2) NOT NULL,
-  `adiciones` DECIMAL(14,2) NULL DEFAULT 0,
-  `reducciones` DECIMAL(14,2) NULL DEFAULT 0,
-  `valor_definitivo` DECIMAL(14,2) NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_apropiaciones_rubro_id` (`rubro_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `cdp` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `numero` VARCHAR(30) NOT NULL,
-  `fecha` DATE NOT NULL,
-  `rubro_id` INT NOT NULL,
-  `valor` DECIMAL(14,2) NOT NULL,
-  `objeto` TEXT NULL,
-  `estado` ENUM('Expedido','Comprometido','Anulado') NULL DEFAULT 'Expedido',
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY `uq_cdp_numero` (`numero`),
-  KEY `ix_cdp_rubro_id` (`rubro_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `registros_presupuestales` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `numero` VARCHAR(30) NOT NULL,
-  `cdp_id` INT NOT NULL,
-  `tercero_id` INT NOT NULL,
-  `fecha` DATE NOT NULL,
-  `valor` DECIMAL(14,2) NOT NULL,
-  `objeto` TEXT NULL,
-  `estado` ENUM('Vigente','Anulado','Pagado') NULL DEFAULT 'Vigente',
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY `uq_registros_presupuestales_numero` (`numero`),
-  KEY `ix_registros_presupuestales_cdp_id` (`cdp_id`),
-  KEY `ix_registros_presupuestales_tercero_id` (`tercero_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `traslados_presupuestales` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `fecha` DATE NOT NULL,
-  `rubro_origen_id` INT NOT NULL,
-  `rubro_destino_id` INT NOT NULL,
-  `valor` DECIMAL(14,2) NOT NULL,
-  `acto_administrativo` VARCHAR(150) NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_traslados_presupuestales_rubro_origen_id` (`rubro_origen_id`),
-  KEY `ix_traslados_presupuestales_rubro_destino_id` (`rubro_destino_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `auditoria_log` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `fecha` DATETIME NULL,
-  `usuario` VARCHAR(150) NULL,
-  `accion` VARCHAR(20) NULL,
-  `entidad` VARCHAR(60) NULL,
-  `registro_id` INT NULL,
-  `detalle` TEXT NULL,
-  `ip` VARCHAR(45) NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `auditoria_cuentas` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `factura_id` INT NOT NULL,
-  `auditor` VARCHAR(150) NULL,
-  `fecha` DATE NOT NULL,
-  `valor_auditado` DECIMAL(14,2) NULL,
-  `valor_glosado` DECIMAL(14,2) NULL,
-  `estado` ENUM('Pendiente','En revisión','Conciliada','Cerrada') NULL DEFAULT 'Pendiente',
-  `observaciones` TEXT NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_auditoria_cuentas_factura_id` (`factura_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `hallazgos` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `fecha` DATE NOT NULL,
-  `modulo` VARCHAR(150) NULL,
-  `tipo` ENUM('Clínico','Administrativo','Financiero','Calidad') NULL,
-  `descripcion` TEXT NOT NULL,
-  `responsable` VARCHAR(150) NULL,
-  `plan_accion` TEXT NULL,
-  `estado` ENUM('Abierto','En seguimiento','Cerrado') NULL DEFAULT 'Abierto',
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `ingresos_hospitalarios` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `paciente_id` INT NOT NULL,
-  `cama_id` INT NOT NULL,
-  `profesional_id` INT NULL,
-  `fecha_ingreso` DATETIME NOT NULL,
-  `origen` ENUM('Urgencias','Consulta externa','Remisión','Programado') NULL,
-  `diagnostico_cie10` VARCHAR(10) NULL,
-  `estado` ENUM('Hospitalizado','Egresado') NULL DEFAULT 'Hospitalizado',
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_ingresos_hospitalarios_paciente_id` (`paciente_id`),
-  KEY `ix_ingresos_hospitalarios_cama_id` (`cama_id`),
-  KEY `ix_ingresos_hospitalarios_profesional_id` (`profesional_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `camas` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `codigo` VARCHAR(20) NOT NULL,
-  `pabellon_id` INT NOT NULL,
-  `tipo` ENUM('Adulto','Pediátrica','Cuna','UCI') NULL,
-  `estado` ENUM('Disponible','Ocupada','Mantenimiento','Reservada') NULL DEFAULT 'Disponible',
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY `uq_camas_codigo` (`codigo`),
-  KEY `ix_camas_pabellon_id` (`pabellon_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `pabellones` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `codigo` VARCHAR(20) NULL,
-  `nombre` VARCHAR(150) NOT NULL,
-  `servicio` ENUM('Medicina interna','Cirugía','Pediatría','Ginecobstetricia','UCI','Otro') NULL,
-  `sede_id` INT NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_pabellones_sede_id` (`sede_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `evoluciones` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `ingreso_id` INT NOT NULL,
-  `fecha_hora` DATETIME NOT NULL,
-  `profesional_id` INT NOT NULL,
-  `subjetivo` TEXT NULL,
-  `objetivo` TEXT NULL,
-  `analisis` TEXT NULL,
-  `plan` TEXT NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_evoluciones_ingreso_id` (`ingreso_id`),
-  KEY `ix_evoluciones_profesional_id` (`profesional_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `notas_enfermeria` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `ingreso_id` INT NOT NULL,
-  `fecha_hora` DATETIME NOT NULL,
-  `nota` TEXT NOT NULL,
-  `responsable` VARCHAR(150) NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_notas_enfermeria_ingreso_id` (`ingreso_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `egresos_hospitalarios` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `ingreso_id` INT NOT NULL,
-  `fecha_egreso` DATETIME NOT NULL,
-  `tipo` ENUM('Alta médica','Remisión','Voluntario','Fallecido') NOT NULL,
-  `diagnostico_cie10` VARCHAR(10) NULL,
-  `resumen` TEXT NULL,
-  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `ix_egresos_hospitalarios_ingreso_id` (`ingreso_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `medicamentos` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -1057,25 +805,17 @@ ALTER TABLE `movimientos_contables` ADD CONSTRAINT `fk_movimientos_contables_com
 ALTER TABLE `movimientos_contables` ADD CONSTRAINT `fk_movimientos_contables_cuenta_id` FOREIGN KEY (`cuenta_id`) REFERENCES `cuentas_contables`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `movimientos_contables` ADD CONSTRAINT `fk_movimientos_contables_tercero_id` FOREIGN KEY (`tercero_id`) REFERENCES `terceros`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `movimientos_contables` ADD CONSTRAINT `fk_movimientos_contables_centro_costo_id` FOREIGN KEY (`centro_costo_id`) REFERENCES `centros_costo`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `ordenes_imagen` ADD CONSTRAINT `fk_ordenes_imagen_paciente_id` FOREIGN KEY (`paciente_id`) REFERENCES `pacientes`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `ordenes_imagen` ADD CONSTRAINT `fk_ordenes_imagen_profesional_id` FOREIGN KEY (`profesional_id`) REFERENCES `profesionales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `ordenes_imagen` ADD CONSTRAINT `fk_ordenes_imagen_estudio_id` FOREIGN KEY (`estudio_id`) REFERENCES `estudios_imagen`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `ordenes_imagen` ADD CONSTRAINT `fk_ordenes_imagen_equipo_id` FOREIGN KEY (`equipo_id`) REFERENCES `equipos_imagen`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `informes_imagen` ADD CONSTRAINT `fk_informes_imagen_orden_id` FOREIGN KEY (`orden_id`) REFERENCES `ordenes_imagen`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `informes_imagen` ADD CONSTRAINT `fk_informes_imagen_radiologo_id` FOREIGN KEY (`radiologo_id`) REFERENCES `profesionales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `triage` ADD CONSTRAINT `fk_triage_paciente_id` FOREIGN KEY (`paciente_id`) REFERENCES `pacientes`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `triage` ADD CONSTRAINT `fk_triage_profesional_id` FOREIGN KEY (`profesional_id`) REFERENCES `profesionales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `atenciones_urgencias` ADD CONSTRAINT `fk_atenciones_urgencias_paciente_id` FOREIGN KEY (`paciente_id`) REFERENCES `pacientes`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `atenciones_urgencias` ADD CONSTRAINT `fk_atenciones_urgencias_triage_id` FOREIGN KEY (`triage_id`) REFERENCES `triage`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `atenciones_urgencias` ADD CONSTRAINT `fk_atenciones_urgencias_profesional_id` FOREIGN KEY (`profesional_id`) REFERENCES `profesionales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `observacion_urgencias` ADD CONSTRAINT `fk_observacion_urgencias_atencion_id` FOREIGN KEY (`atencion_id`) REFERENCES `atenciones_urgencias`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `observacion_urgencias` ADD CONSTRAINT `fk_observacion_urgencias_profesional_id` FOREIGN KEY (`profesional_id`) REFERENCES `profesionales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `egresos_urgencias` ADD CONSTRAINT `fk_egresos_urgencias_atencion_id` FOREIGN KEY (`atencion_id`) REFERENCES `atenciones_urgencias`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `bodegas` ADD CONSTRAINT `fk_bodegas_sede_id` FOREIGN KEY (`sede_id`) REFERENCES `sedes`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `ordenes_compra` ADD CONSTRAINT `fk_ordenes_compra_proveedor_id` FOREIGN KEY (`proveedor_id`) REFERENCES `proveedores`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `ordenes_compra` ADD CONSTRAINT `fk_ordenes_compra_bodega_id` FOREIGN KEY (`bodega_id`) REFERENCES `bodegas`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `movimientos_inventario` ADD CONSTRAINT `fk_movimientos_inventario_producto_id` FOREIGN KEY (`producto_id`) REFERENCES `productos`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `movimientos_inventario` ADD CONSTRAINT `fk_movimientos_inventario_bodega_id` FOREIGN KEY (`bodega_id`) REFERENCES `bodegas`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `apropiaciones` ADD CONSTRAINT `fk_apropiaciones_rubro_id` FOREIGN KEY (`rubro_id`) REFERENCES `rubros_presupuestales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `cdp` ADD CONSTRAINT `fk_cdp_rubro_id` FOREIGN KEY (`rubro_id`) REFERENCES `rubros_presupuestales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `registros_presupuestales` ADD CONSTRAINT `fk_registros_presupuestales_cdp_id` FOREIGN KEY (`cdp_id`) REFERENCES `cdp`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `registros_presupuestales` ADD CONSTRAINT `fk_registros_presupuestales_tercero_id` FOREIGN KEY (`tercero_id`) REFERENCES `terceros`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `traslados_presupuestales` ADD CONSTRAINT `fk_traslados_presupuestales_rubro_origen_id` FOREIGN KEY (`rubro_origen_id`) REFERENCES `rubros_presupuestales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `traslados_presupuestales` ADD CONSTRAINT `fk_traslados_presupuestales_rubro_destino_id` FOREIGN KEY (`rubro_destino_id`) REFERENCES `rubros_presupuestales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `aspirantes` ADD CONSTRAINT `fk_aspirantes_cargo_id` FOREIGN KEY (`cargo_id`) REFERENCES `cargos`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `empleados` ADD CONSTRAINT `fk_empleados_cargo_id` FOREIGN KEY (`cargo_id`) REFERENCES `cargos`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `contratos_laborales` ADD CONSTRAINT `fk_contratos_laborales_empleado_id` FOREIGN KEY (`empleado_id`) REFERENCES `empleados`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1091,32 +831,11 @@ ALTER TABLE `cuentas_cobro_ops` ADD CONSTRAINT `fk_cuentas_cobro_ops_contrato_op
 ALTER TABLE `cuentas_cobro_ops` ADD CONSTRAINT `fk_cuentas_cobro_ops_contratista_id` FOREIGN KEY (`contratista_id`) REFERENCES `contratistas`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `novedades_rh` ADD CONSTRAINT `fk_novedades_rh_empleado_id` FOREIGN KEY (`empleado_id`) REFERENCES `empleados`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `turnos` ADD CONSTRAINT `fk_turnos_empleado_id` FOREIGN KEY (`empleado_id`) REFERENCES `empleados`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `ordenes_lab` ADD CONSTRAINT `fk_ordenes_lab_paciente_id` FOREIGN KEY (`paciente_id`) REFERENCES `pacientes`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `ordenes_lab` ADD CONSTRAINT `fk_ordenes_lab_profesional_id` FOREIGN KEY (`profesional_id`) REFERENCES `profesionales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `muestras_lab` ADD CONSTRAINT `fk_muestras_lab_orden_id` FOREIGN KEY (`orden_id`) REFERENCES `ordenes_lab`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `resultados_lab` ADD CONSTRAINT `fk_resultados_lab_orden_id` FOREIGN KEY (`orden_id`) REFERENCES `ordenes_lab`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `resultados_lab` ADD CONSTRAINT `fk_resultados_lab_examen_id` FOREIGN KEY (`examen_id`) REFERENCES `examenes_lab`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `inscripciones_pyp` ADD CONSTRAINT `fk_inscripciones_pyp_paciente_id` FOREIGN KEY (`paciente_id`) REFERENCES `pacientes`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `inscripciones_pyp` ADD CONSTRAINT `fk_inscripciones_pyp_programa_id` FOREIGN KEY (`programa_id`) REFERENCES `programas_pyp`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `controles_pyp` ADD CONSTRAINT `fk_controles_pyp_inscripcion_id` FOREIGN KEY (`inscripcion_id`) REFERENCES `inscripciones_pyp`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `controles_pyp` ADD CONSTRAINT `fk_controles_pyp_profesional_id` FOREIGN KEY (`profesional_id`) REFERENCES `profesionales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `vacunacion` ADD CONSTRAINT `fk_vacunacion_paciente_id` FOREIGN KEY (`paciente_id`) REFERENCES `pacientes`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `apropiaciones` ADD CONSTRAINT `fk_apropiaciones_rubro_id` FOREIGN KEY (`rubro_id`) REFERENCES `rubros_presupuestales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `cdp` ADD CONSTRAINT `fk_cdp_rubro_id` FOREIGN KEY (`rubro_id`) REFERENCES `rubros_presupuestales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `registros_presupuestales` ADD CONSTRAINT `fk_registros_presupuestales_cdp_id` FOREIGN KEY (`cdp_id`) REFERENCES `cdp`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `registros_presupuestales` ADD CONSTRAINT `fk_registros_presupuestales_tercero_id` FOREIGN KEY (`tercero_id`) REFERENCES `terceros`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `traslados_presupuestales` ADD CONSTRAINT `fk_traslados_presupuestales_rubro_origen_id` FOREIGN KEY (`rubro_origen_id`) REFERENCES `rubros_presupuestales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `traslados_presupuestales` ADD CONSTRAINT `fk_traslados_presupuestales_rubro_destino_id` FOREIGN KEY (`rubro_destino_id`) REFERENCES `rubros_presupuestales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `auditoria_cuentas` ADD CONSTRAINT `fk_auditoria_cuentas_factura_id` FOREIGN KEY (`factura_id`) REFERENCES `facturas`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `ingresos_hospitalarios` ADD CONSTRAINT `fk_ingresos_hospitalarios_paciente_id` FOREIGN KEY (`paciente_id`) REFERENCES `pacientes`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `ingresos_hospitalarios` ADD CONSTRAINT `fk_ingresos_hospitalarios_cama_id` FOREIGN KEY (`cama_id`) REFERENCES `camas`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `ingresos_hospitalarios` ADD CONSTRAINT `fk_ingresos_hospitalarios_profesional_id` FOREIGN KEY (`profesional_id`) REFERENCES `profesionales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `camas` ADD CONSTRAINT `fk_camas_pabellon_id` FOREIGN KEY (`pabellon_id`) REFERENCES `pabellones`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `pabellones` ADD CONSTRAINT `fk_pabellones_sede_id` FOREIGN KEY (`sede_id`) REFERENCES `sedes`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `evoluciones` ADD CONSTRAINT `fk_evoluciones_ingreso_id` FOREIGN KEY (`ingreso_id`) REFERENCES `ingresos_hospitalarios`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `evoluciones` ADD CONSTRAINT `fk_evoluciones_profesional_id` FOREIGN KEY (`profesional_id`) REFERENCES `profesionales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `notas_enfermeria` ADD CONSTRAINT `fk_notas_enfermeria_ingreso_id` FOREIGN KEY (`ingreso_id`) REFERENCES `ingresos_hospitalarios`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `egresos_hospitalarios` ADD CONSTRAINT `fk_egresos_hospitalarios_ingreso_id` FOREIGN KEY (`ingreso_id`) REFERENCES `ingresos_hospitalarios`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `formulas` ADD CONSTRAINT `fk_formulas_paciente_id` FOREIGN KEY (`paciente_id`) REFERENCES `pacientes`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `formulas` ADD CONSTRAINT `fk_formulas_profesional_id` FOREIGN KEY (`profesional_id`) REFERENCES `profesionales`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `formula_detalle` ADD CONSTRAINT `fk_formula_detalle_formula_id` FOREIGN KEY (`formula_id`) REFERENCES `formulas`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;

@@ -17,6 +17,7 @@ export class ApiService {
 
   list(entity: string, params: Record<string, any>) { return this.get<Pagina>(entity, params); }
   options(entity: string, q = '') { return this.get<OpcionSelect[]>(`${entity}/options`, { q }); }
+  post<T = any>(path: string, body: any) { return firstValueFrom(this.http.post<T>(`${API_URL}/${path}`, body)); }
   create(entity: string, body: any) { return firstValueFrom(this.http.post<any>(`${API_URL}/${entity}`, body)); }
   update(entity: string, id: number, body: any) { return firstValueFrom(this.http.put<any>(`${API_URL}/${entity}/${id}`, body)); }
   remove(entity: string, id: number) { return firstValueFrom(this.http.delete<any>(`${API_URL}/${entity}/${id}`)); }

@@ -64,7 +64,7 @@ export class ActualizarComponent implements OnInit {
   private catalog = inject(CatalogService);
   private toast = inject(ToastService);
 
-  readonly versionCliente = '0.2.0';
+  readonly versionCliente = '0.3.0';
   info = signal<Version | null>(null);
   cargando = signal(false);
 

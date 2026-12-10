@@ -19,6 +19,7 @@ export interface Opcion {
   key: string;
   nombre: string;
   icono: string;
+  grupo?: string | null;
   readonly: boolean;
   inmutable: boolean;
   campos: Campo[];

@@ -8,8 +8,7 @@ import { ToastService } from '../../core/toast.service';
 import { Modulo } from '../../core/models';
 
 interface Dashboard {
-  pacientes: number; citasHoy: number; urgenciasActivas: number;
-  camasOcupadas: number; camasTotal: number; facturadoMes: number;
+  pacientes: number; citasHoy: number; citasProximas: number; facturadoMes: number;
   productosBajoStock: number; medicamentosBajoStock: number;
   empleadosActivos: number; contratosOpsVigentes: number;
 }

@@ -15,6 +15,9 @@
         <input class="input" placeholder="Buscar…" [value]="busqueda()" (input)="buscar($any($event.target).value)">
       </div>
       <button class="btn" (click)="exportarCsv()" title="Exportar a CSV"><span class="icon">download</span><span class="hide-sm">Exportar</span></button>
+      @if (esCitas()) {
+        <button class="btn" (click)="loteCitas.set(true)"><span class="icon">event_repeat</span> Agendar varias citas</button>
+      }
       @if (puedeCrear()) {
         <button class="btn btn-primary" (click)="nuevo()"><span class="icon">add</span> Nuevo</button>
       }
@@ -157,6 +160,11 @@
         </button>
       </footer>
     </aside>
+  }
+
+  <!-- ───────── Varias citas para un paciente -->
+  @if (loteCitas()) {
+    <app-citas-lote (cerrar)="loteCitas.set(false)" (guardado)="loteCitas.set(false); cargar()" />
   }
 
   <!-- ───────── Detalle -->

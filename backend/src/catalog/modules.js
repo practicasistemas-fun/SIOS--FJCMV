@@ -13,6 +13,7 @@
  *                 time | bool | enum | ref | email | password
  * Atributos: required, unique, list (mostrar en tabla), search (buscable),
  *            readonly (calculado, no editable), options (enum), ref (entidad).
+ * Opción: grupo (título de sección en el menú lateral), readonly, inmutable.
  */
 
 const f = (name, label, type = 'string', o = {}) => ({ name, label, type, ...o });
@@ -83,6 +84,15 @@ const modules = [
         f('clave', 'Clave', 'string', { required: true, unique: true, list: true, search: true, len: 80 }),
         f('valor', 'Valor', 'string', { list: true }),
         f('descripcion', 'Descripción', 'text'),
+      ] },
+      { key: 'auditoria_log', nombre: 'Bitácora de auditoría', icono: 'history', display: 'id', readonly: true, campos: [
+        f('fecha', 'Fecha', 'datetime', { list: true }),
+        f('usuario', 'Usuario', 'string', { list: true, search: true }),
+        f('accion', 'Acción', 'string', { list: true, search: true, len: 20 }),
+        f('entidad', 'Entidad', 'string', { list: true, search: true, len: 60 }),
+        f('registro_id', 'Registro', 'int', { list: true }),
+        f('detalle', 'Detalle', 'text'),
+        f('ip', 'IP', 'string', { len: 45 }),
       ] },
     ],
   },
@@ -257,88 +267,11 @@ const modules = [
     ],
   },
 
-  // ───────────────────────────── RADIOLOGÍA
-  {
-    key: 'rad', nombre: 'Radiología', icono: 'radiology', color: '#3B4A6B',
-    opciones: [
-      { key: 'equipos_imagen', nombre: 'Equipos', icono: 'precision_manufacturing', display: 'nombre', campos: [
-        f('codigo', 'Código', 'string', { list: true, search: true, len: 20 }),
-        f('nombre', 'Nombre', 'string', { required: true, list: true, search: true }),
-        en('modalidad', 'Modalidad', ['RX', 'TAC', 'RM', 'Ecografía', 'Mamografía', 'Densitometría']),
-        f('sala', 'Sala'),
-        en('estado', 'Estado', ['Operativo', 'Mantenimiento', 'Fuera de servicio'], { default: 'Operativo' }),
-      ] },
-      { key: 'estudios_imagen', nombre: 'Catálogo de estudios', icono: 'menu_book', display: 'nombre', campos: [
-        f('codigo_cups', 'Código CUPS', 'string', { list: true, search: true, len: 20 }),
-        f('nombre', 'Nombre', 'string', { required: true, list: true, search: true }),
-        en('modalidad', 'Modalidad', ['RX', 'TAC', 'RM', 'Ecografía', 'Mamografía', 'Densitometría']),
-        f('preparacion', 'Preparación del paciente', 'text'),
-      ] },
-      { key: 'ordenes_imagen', nombre: 'Órdenes / Agenda', icono: 'event_note', display: ['id', 'fecha_programada'], campos: [
-        ref('paciente_id', 'Paciente', 'pacientes', { required: true }),
-        ref('profesional_id', 'Solicitante', 'profesionales'),
-        ref('estudio_id', 'Estudio', 'estudios_imagen', { required: true }),
-        ref('equipo_id', 'Equipo', 'equipos_imagen', { list: false }),
-        f('fecha_programada', 'Fecha programada', 'datetime', { list: true }),
-        en('prioridad', 'Prioridad', ['Rutina', 'Prioritario', 'Urgente'], { default: 'Rutina' }),
-        en('estado', 'Estado', ['Solicitada', 'Programada', 'Realizada', 'Informada', 'Cancelada'], { default: 'Solicitada' }),
-        f('indicacion', 'Indicación clínica', 'text'),
-      ] },
-      { key: 'informes_imagen', nombre: 'Informes / Lectura', icono: 'summarize', display: 'id', campos: [
-        ref('orden_id', 'Orden', 'ordenes_imagen', { required: true }),
-        ref('radiologo_id', 'Radiólogo', 'profesionales', { required: true }),
-        f('fecha', 'Fecha', 'datetime', { required: true, list: true }),
-        f('hallazgos', 'Hallazgos', 'text', { required: true }),
-        f('conclusion', 'Conclusión', 'text'),
-        en('estado', 'Estado', ['Preliminar', 'Final'], { default: 'Preliminar' }),
-      ] },
-    ],
-  },
-
-  // ───────────────────────────── URGENCIAS
-  {
-    key: 'urg', nombre: 'Urgencias', icono: 'emergency', color: '#D7263D',
-    opciones: [
-      { key: 'triage', nombre: 'Triage', icono: 'monitor_heart', display: ['id', 'nivel'], campos: [
-        ref('paciente_id', 'Paciente', 'pacientes', { required: true }),
-        f('fecha_hora', 'Fecha y hora', 'datetime', { required: true, list: true }),
-        en('nivel', 'Nivel de triage', ['I', 'II', 'III', 'IV', 'V'], { required: true }),
-        f('motivo', 'Motivo de consulta', 'text', { required: true }),
-        f('ta', 'Tensión arterial', 'string', { len: 10 }),
-        f('fc', 'Frec. cardiaca', 'int'), f('fr', 'Frec. respiratoria', 'int'),
-        f('temperatura', 'Temperatura °C', 'decimal'), f('spo2', 'SpO2 %', 'int'),
-        ref('profesional_id', 'Clasificado por', 'profesionales', { list: false }),
-      ] },
-      { key: 'atenciones_urgencias', nombre: 'Atenciones', icono: 'ambulance', display: ['id', 'fecha_ingreso'], campos: [
-        ref('paciente_id', 'Paciente', 'pacientes', { required: true }),
-        ref('triage_id', 'Triage', 'triage', { list: false }),
-        ref('profesional_id', 'Médico', 'profesionales'),
-        f('fecha_ingreso', 'Ingreso', 'datetime', { required: true, list: true }),
-        CIE10({ list: true }),
-        f('conducta', 'Conducta', 'text'),
-        en('estado', 'Estado', ['En atención', 'Observación', 'Hospitalizado', 'Remitido', 'Alta'], { default: 'En atención' }),
-      ] },
-      { key: 'observacion_urgencias', nombre: 'Observación', icono: 'visibility', display: 'id', campos: [
-        ref('atencion_id', 'Atención', 'atenciones_urgencias', { required: true }),
-        f('fecha_hora', 'Fecha y hora', 'datetime', { required: true, list: true }),
-        f('nota', 'Nota', 'text', { required: true }),
-        ref('profesional_id', 'Profesional', 'profesionales'),
-      ] },
-      { key: 'egresos_urgencias', nombre: 'Egresos', icono: 'logout', display: 'id', campos: [
-        ref('atencion_id', 'Atención', 'atenciones_urgencias', { required: true }),
-        f('fecha_hora', 'Fecha y hora', 'datetime', { required: true, list: true }),
-        en('tipo_egreso', 'Tipo de egreso', ['Alta', 'Hospitalización', 'Remisión', 'Voluntario', 'Fallecido'], { required: true }),
-        CIE10({ list: true }),
-        f('indicaciones', 'Indicaciones', 'text'),
-      ] },
-    ],
-  },
-
-  // ───────────────────────────── INVENTARIOS
+  // ───────────────────────────── INVENTARIOS (incluye Presupuesto)
   {
     key: 'inv', nombre: 'Inventarios', icono: 'inventory_2', color: '#0B7DB5',
     opciones: [
-      { key: 'productos', nombre: 'Productos / Insumos', icono: 'category', display: ['codigo', 'nombre'], campos: [
+      { key: 'productos', grupo: 'Inventario', nombre: 'Productos / Insumos', icono: 'category', display: ['codigo', 'nombre'], campos: [
         f('codigo', 'Código', 'string', { required: true, unique: true, list: true, search: true, len: 30 }),
         f('nombre', 'Nombre', 'string', { required: true, list: true, search: true }),
         en('categoria', 'Categoría', ['Insumo médico', 'Medicamento', 'Aseo', 'Papelería', 'Equipo', 'Otro']),
@@ -348,21 +281,21 @@ const modules = [
         f('costo', 'Costo', 'money', { list: true }),
         activo,
       ] },
-      { key: 'bodegas', nombre: 'Bodegas', icono: 'warehouse', display: 'nombre', campos: [
+      { key: 'bodegas', grupo: 'Inventario', nombre: 'Bodegas', icono: 'warehouse', display: 'nombre', campos: [
         f('codigo', 'Código', 'string', { list: true, search: true, len: 20 }),
         f('nombre', 'Nombre', 'string', { required: true, list: true, search: true }),
         ref('sede_id', 'Sede', 'sedes'),
         f('responsable', 'Responsable', 'string', { list: true }),
         activo,
       ] },
-      { key: 'proveedores', nombre: 'Proveedores', icono: 'local_shipping', display: 'nombre', campos: [
+      { key: 'proveedores', grupo: 'Inventario', nombre: 'Proveedores', icono: 'local_shipping', display: 'nombre', campos: [
         f('nit', 'NIT', 'string', { required: true, unique: true, list: true, search: true, len: 20 }),
         f('nombre', 'Nombre', 'string', { required: true, list: true, search: true }),
         f('contacto', 'Contacto'), f('telefono', 'Teléfono', 'string', { list: true }),
         f('email', 'Correo', 'email'), f('direccion', 'Dirección'),
         activo,
       ] },
-      { key: 'ordenes_compra', nombre: 'Órdenes de compra', icono: 'shopping_cart', display: 'numero', campos: [
+      { key: 'ordenes_compra', grupo: 'Inventario', nombre: 'Órdenes de compra', icono: 'shopping_cart', display: 'numero', campos: [
         f('numero', 'Número', 'string', { required: true, unique: true, list: true, search: true, len: 30 }),
         ref('proveedor_id', 'Proveedor', 'proveedores', { required: true }),
         ref('bodega_id', 'Bodega destino', 'bodegas'),
@@ -371,7 +304,7 @@ const modules = [
         en('estado', 'Estado', ['Borrador', 'Enviada', 'Recibida parcial', 'Recibida', 'Anulada'], { default: 'Borrador' }),
         f('observaciones', 'Observaciones', 'text'),
       ] },
-      { key: 'movimientos_inventario', nombre: 'Movimientos (Kardex)', icono: 'sync_alt', display: 'id', inmutable: true, campos: [
+      { key: 'movimientos_inventario', grupo: 'Inventario', nombre: 'Movimientos (Kardex)', icono: 'sync_alt', display: 'id', inmutable: true, campos: [
         ref('producto_id', 'Producto', 'productos', { required: true }),
         ref('bodega_id', 'Bodega', 'bodegas', { required: true }),
         en('tipo', 'Tipo', ['Entrada', 'Salida', 'Ajuste +', 'Ajuste -'], { required: true }),
@@ -381,6 +314,45 @@ const modules = [
         f('documento_ref', 'Documento referencia', 'string', { search: true }),
         f('observaciones', 'Observaciones', 'text'),
       ] },
+      // ── Presupuesto
+      { key: 'rubros_presupuestales', grupo: 'Presupuesto', nombre: 'Rubros', icono: 'segment', display: ['codigo', 'nombre'], campos: [
+        f('codigo', 'Código', 'string', { required: true, unique: true, list: true, search: true, len: 30 }),
+        f('nombre', 'Nombre', 'string', { required: true, list: true, search: true }),
+        en('tipo', 'Tipo', ['Ingreso', 'Gasto'], { required: true }),
+        f('nivel', 'Nivel', 'int', { list: true }),
+      ] },
+      { key: 'apropiaciones', grupo: 'Presupuesto', nombre: 'Apropiaciones', icono: 'savings', display: ['vigencia', 'id'], campos: [
+        f('vigencia', 'Vigencia', 'int', { required: true, list: true }),
+        ref('rubro_id', 'Rubro', 'rubros_presupuestales', { required: true }),
+        f('valor_inicial', 'Valor inicial', 'money', { required: true, list: true }),
+        f('adiciones', 'Adiciones', 'money', { default: 0 }),
+        f('reducciones', 'Reducciones', 'money', { default: 0 }),
+        f('valor_definitivo', 'Valor definitivo', 'money', { readonly: true, list: true }),
+      ] },
+      { key: 'cdp', grupo: 'Presupuesto', nombre: 'Disponibilidades (CDP)', icono: 'verified', display: 'numero', campos: [
+        f('numero', 'Número', 'string', { required: true, unique: true, list: true, search: true, len: 30 }),
+        f('fecha', 'Fecha', 'date', { required: true, list: true }),
+        ref('rubro_id', 'Rubro', 'rubros_presupuestales', { required: true }),
+        f('valor', 'Valor', 'money', { required: true, list: true }),
+        f('objeto', 'Objeto', 'text'),
+        en('estado', 'Estado', ['Expedido', 'Comprometido', 'Anulado'], { default: 'Expedido' }),
+      ] },
+      { key: 'registros_presupuestales', grupo: 'Presupuesto', nombre: 'Registros (RP)', icono: 'task', display: 'numero', campos: [
+        f('numero', 'Número', 'string', { required: true, unique: true, list: true, search: true, len: 30 }),
+        ref('cdp_id', 'CDP', 'cdp', { required: true }),
+        ref('tercero_id', 'Tercero', 'terceros', { required: true }),
+        f('fecha', 'Fecha', 'date', { required: true, list: true }),
+        f('valor', 'Valor', 'money', { required: true, list: true }),
+        f('objeto', 'Objeto', 'text'),
+        en('estado', 'Estado', ['Vigente', 'Anulado', 'Pagado'], { default: 'Vigente' }),
+      ] },
+      { key: 'traslados_presupuestales', grupo: 'Presupuesto', nombre: 'Traslados', icono: 'move_down', display: 'id', campos: [
+        f('fecha', 'Fecha', 'date', { required: true, list: true }),
+        ref('rubro_origen_id', 'Rubro origen', 'rubros_presupuestales', { required: true }),
+        ref('rubro_destino_id', 'Rubro destino', 'rubros_presupuestales', { required: true }),
+        f('valor', 'Valor', 'money', { required: true, list: true }),
+        f('acto_administrativo', 'Acto administrativo', 'string', { search: true }),
+      ] },
     ],
   },
 
@@ -389,7 +361,7 @@ const modules = [
     key: 'rh', nombre: 'Talento Humano', icono: 'groups', color: '#383080',
     opciones: [
       // ── Selección
-      { key: 'aspirantes', nombre: 'Aspirantes / Selección', icono: 'person_search', display: ['nombre', 'documento'], campos: [
+      { key: 'aspirantes', grupo: 'Selección', nombre: 'Aspirantes / Selección', icono: 'person_search', display: ['nombre', 'documento'], campos: [
         f('documento', 'Documento', 'string', { required: true, list: true, search: true, len: 20 }),
         f('nombre', 'Nombre completo', 'string', { required: true, list: true, search: true }),
         f('telefono', 'Teléfono', 'string', { list: true }), f('email', 'Correo', 'email'),
@@ -400,7 +372,7 @@ const modules = [
         en('estado', 'Estado', ['Postulado', 'Entrevista', 'Pruebas', 'Seleccionado', 'Descartado'], { default: 'Postulado' }),
         f('observaciones', 'Observaciones', 'text'),
       ] },
-      { key: 'cargos', nombre: 'Cargos', icono: 'work', display: 'nombre', campos: [
+      { key: 'cargos', grupo: 'Selección', nombre: 'Cargos', icono: 'work', display: 'nombre', campos: [
         f('codigo', 'Código', 'string', { list: true, search: true, len: 20 }),
         f('nombre', 'Nombre', 'string', { required: true, list: true, search: true }),
         f('area', 'Área / dependencia', 'string', { list: true }),
@@ -410,7 +382,7 @@ const modules = [
       ] },
 
       // ── Personal de nómina
-      { key: 'empleados', nombre: 'Empleados (nómina)', icono: 'badge', display: ['nombres', 'apellidos'], campos: [
+      { key: 'empleados', grupo: 'Nómina', nombre: 'Empleados (nómina)', icono: 'badge', display: ['nombres', 'apellidos'], campos: [
         en('tipo_documento', 'Tipo doc.', TIPOS_DOC, { list: false, default: 'CC' }),
         f('documento', 'Documento', 'string', { required: true, unique: true, list: true, search: true, len: 20 }),
         f('nombres', 'Nombres', 'string', { required: true, list: true, search: true }),
@@ -424,7 +396,7 @@ const modules = [
         f('banco', 'Banco'), en('tipo_cuenta', 'Tipo de cuenta', ['Ahorros', 'Corriente'], { list: false }), f('numero_cuenta', 'Número de cuenta', 'string', { len: 30 }),
         en('estado', 'Estado', ['Activo', 'Vacaciones', 'Incapacitado', 'Licencia', 'Retirado'], { default: 'Activo' }),
       ] },
-      { key: 'contratos_laborales', nombre: 'Contratación por nómina', icono: 'contract', display: ['numero'], campos: [
+      { key: 'contratos_laborales', grupo: 'Nómina', nombre: 'Contratación por nómina', icono: 'contract', display: ['numero'], campos: [
         f('numero', 'N° de contrato', 'string', { required: true, unique: true, list: true, search: true, len: 30 }),
         ref('empleado_id', 'Empleado', 'empleados', { required: true }),
         ref('cargo_id', 'Cargo', 'cargos', { required: true }),
@@ -440,7 +412,7 @@ const modules = [
         en('estado', 'Estado', ['En trámite', 'Vigente', 'Terminado', 'Liquidado'], { default: 'En trámite' }),
         f('observaciones', 'Observaciones', 'text'),
       ] },
-      { key: 'nominas', nombre: 'Liquidación de nómina', icono: 'paid', display: ['periodo', 'id'], campos: [
+      { key: 'nominas', grupo: 'Nómina', nombre: 'Liquidación de nómina', icono: 'paid', display: ['periodo', 'id'], campos: [
         f('periodo', 'Periodo (AAAA-MM)', 'string', { required: true, list: true, search: true, len: 7 }),
         en('tipo', 'Tipo', ['Mensual', '1ª quincena', '2ª quincena'], { default: 'Mensual', list: false }),
         ref('contrato_id', 'Contrato', 'contratos_laborales', { required: true, list: false }),
@@ -462,7 +434,7 @@ const modules = [
       ] },
 
       // ── Contratación OPS (orden de prestación de servicios)
-      { key: 'contratistas', nombre: 'Contratistas OPS', icono: 'engineering', display: ['nombres', 'apellidos'], campos: [
+      { key: 'contratistas', grupo: 'OPS', nombre: 'Contratistas OPS', icono: 'engineering', display: ['nombres', 'apellidos'], campos: [
         en('tipo_documento', 'Tipo doc.', TIPOS_DOC, { list: false, default: 'CC' }),
         f('documento', 'Documento', 'string', { required: true, unique: true, list: true, search: true, len: 20 }),
         f('nombres', 'Nombres', 'string', { required: true, list: true, search: true }),
@@ -474,7 +446,7 @@ const modules = [
         f('banco', 'Banco'), en('tipo_cuenta', 'Tipo de cuenta', ['Ahorros', 'Corriente'], { list: false }), f('numero_cuenta', 'Número de cuenta', 'string', { len: 30 }),
         activo,
       ] },
-      { key: 'contratos_ops', nombre: 'Contratación OPS', icono: 'assignment_ind', display: ['numero'], campos: [
+      { key: 'contratos_ops', grupo: 'OPS', nombre: 'Contratación OPS', icono: 'assignment_ind', display: ['numero'], campos: [
         f('numero', 'N° de contrato', 'string', { required: true, unique: true, list: true, search: true, len: 30 }),
         ref('contratista_id', 'Contratista', 'contratistas', { required: true }),
         f('objeto', 'Objeto del contrato', 'text', { required: true }),
@@ -494,7 +466,7 @@ const modules = [
         en('estado', 'Estado', ['En trámite', 'Vigente', 'Suspendido', 'Terminado', 'Liquidado'], { default: 'En trámite' }),
         f('observaciones', 'Observaciones', 'text'),
       ] },
-      { key: 'cuentas_cobro_ops', nombre: 'Cuentas de cobro OPS', icono: 'request_quote', display: ['periodo', 'id'], campos: [
+      { key: 'cuentas_cobro_ops', grupo: 'OPS', nombre: 'Cuentas de cobro OPS', icono: 'request_quote', display: ['periodo', 'id'], campos: [
         ref('contrato_ops_id', 'Contrato OPS', 'contratos_ops', { required: true }),
         ref('contratista_id', 'Contratista', 'contratistas', { readonly: true }),
         f('periodo', 'Periodo (AAAA-MM)', 'string', { required: true, list: true, search: true, len: 7 }),
@@ -514,61 +486,19 @@ const modules = [
       ] },
 
       // ── Gestión del personal
-      { key: 'novedades_rh', nombre: 'Novedades', icono: 'event_busy', display: 'id', campos: [
+      { key: 'novedades_rh', grupo: 'Gestión del personal', nombre: 'Novedades', icono: 'event_busy', display: 'id', campos: [
         ref('empleado_id', 'Empleado', 'empleados', { required: true }),
         en('tipo', 'Tipo', ['Vacaciones', 'Incapacidad', 'Licencia', 'Hora extra', 'Permiso', 'Sanción'], { required: true }),
         f('fecha_inicio', 'Desde', 'date', { required: true, list: true }),
         f('fecha_fin', 'Hasta', 'date', { list: true }),
         f('observaciones', 'Observaciones', 'text'),
       ] },
-      { key: 'turnos', nombre: 'Turnos', icono: 'schedule', display: 'id', campos: [
+      { key: 'turnos', grupo: 'Gestión del personal', nombre: 'Turnos', icono: 'schedule', display: 'id', campos: [
         ref('empleado_id', 'Empleado', 'empleados', { required: true }),
         f('fecha', 'Fecha', 'date', { required: true, list: true }),
         f('hora_inicio', 'Hora inicio', 'time', { required: true, list: true }),
         f('hora_fin', 'Hora fin', 'time', { required: true, list: true }),
         f('servicio', 'Servicio', 'string', { list: true, search: true }),
-      ] },
-    ],
-  },
-
-  // ───────────────────────────── LABORATORIO
-  {
-    key: 'lab', nombre: 'Laboratorio', icono: 'biotech', color: '#0E9F8E',
-    opciones: [
-      { key: 'examenes_lab', nombre: 'Catálogo de exámenes', icono: 'science', display: 'nombre', campos: [
-        f('codigo_cups', 'Código CUPS', 'string', { list: true, search: true, len: 20 }),
-        f('nombre', 'Nombre', 'string', { required: true, list: true, search: true }),
-        en('seccion', 'Sección', ['Hematología', 'Química', 'Inmunología', 'Microbiología', 'Uroanálisis', 'Coprología', 'Otro']),
-        en('tipo_muestra', 'Tipo de muestra', ['Sangre', 'Orina', 'Heces', 'Secreción', 'Otro'], { list: false }),
-        f('valor_referencia', 'Valor de referencia'),
-        f('unidad', 'Unidad', 'string', { len: 20 }),
-        activo,
-      ] },
-      { key: 'ordenes_lab', nombre: 'Órdenes de laboratorio', icono: 'assignment_add', display: ['id', 'fecha'], campos: [
-        ref('paciente_id', 'Paciente', 'pacientes', { required: true }),
-        ref('profesional_id', 'Solicitante', 'profesionales'),
-        f('fecha', 'Fecha', 'datetime', { required: true, list: true }),
-        en('prioridad', 'Prioridad', ['Rutina', 'Urgente'], { default: 'Rutina' }),
-        en('estado', 'Estado', ['Solicitada', 'Muestra tomada', 'En proceso', 'Validada', 'Entregada'], { default: 'Solicitada' }),
-        f('observaciones', 'Observaciones', 'text'),
-      ] },
-      { key: 'muestras_lab', nombre: 'Toma de muestras', icono: 'colorize', display: 'codigo_barras', campos: [
-        ref('orden_id', 'Orden', 'ordenes_lab', { required: true }),
-        en('tipo_muestra', 'Tipo de muestra', ['Sangre', 'Orina', 'Heces', 'Secreción', 'Otro'], { required: true }),
-        f('codigo_barras', 'Código de barras', 'string', { unique: true, list: true, search: true, len: 40 }),
-        f('fecha_toma', 'Fecha de toma', 'datetime', { required: true, list: true }),
-        f('tomada_por', 'Tomada por'),
-        en('estado', 'Estado', ['Tomada', 'Recibida', 'Rechazada'], { default: 'Tomada' }),
-      ] },
-      { key: 'resultados_lab', nombre: 'Resultados', icono: 'lab_research', display: 'id', campos: [
-        ref('orden_id', 'Orden', 'ordenes_lab', { required: true }),
-        ref('examen_id', 'Examen', 'examenes_lab', { required: true }),
-        f('resultado', 'Resultado', 'string', { required: true, list: true }),
-        f('unidad', 'Unidad', 'string', { len: 20 }),
-        f('valor_referencia', 'Valor de referencia'),
-        f('observacion', 'Observación', 'text'),
-        f('validado_por', 'Validado por', 'string', { list: true }),
-        f('fecha_validacion', 'Fecha validación', 'datetime'),
       ] },
     ],
   },
@@ -606,133 +536,6 @@ const modules = [
         f('lote', 'Lote', 'string', { search: true }),
         f('fecha_aplicacion', 'Fecha aplicación', 'date', { required: true, list: true }),
         f('aplicada_por', 'Aplicada por'),
-      ] },
-    ],
-  },
-
-  // ───────────────────────────── PRESUPUESTOS
-  {
-    key: 'pre', nombre: 'Presupuestos', icono: 'monitoring', color: '#2546A8',
-    opciones: [
-      { key: 'rubros_presupuestales', nombre: 'Rubros', icono: 'segment', display: ['codigo', 'nombre'], campos: [
-        f('codigo', 'Código', 'string', { required: true, unique: true, list: true, search: true, len: 30 }),
-        f('nombre', 'Nombre', 'string', { required: true, list: true, search: true }),
-        en('tipo', 'Tipo', ['Ingreso', 'Gasto'], { required: true }),
-        f('nivel', 'Nivel', 'int', { list: true }),
-      ] },
-      { key: 'apropiaciones', nombre: 'Apropiaciones', icono: 'savings', display: ['vigencia', 'id'], campos: [
-        f('vigencia', 'Vigencia', 'int', { required: true, list: true }),
-        ref('rubro_id', 'Rubro', 'rubros_presupuestales', { required: true }),
-        f('valor_inicial', 'Valor inicial', 'money', { required: true, list: true }),
-        f('adiciones', 'Adiciones', 'money', { default: 0 }),
-        f('reducciones', 'Reducciones', 'money', { default: 0 }),
-        f('valor_definitivo', 'Valor definitivo', 'money', { readonly: true, list: true }),
-      ] },
-      { key: 'cdp', nombre: 'Disponibilidades (CDP)', icono: 'verified', display: 'numero', campos: [
-        f('numero', 'Número', 'string', { required: true, unique: true, list: true, search: true, len: 30 }),
-        f('fecha', 'Fecha', 'date', { required: true, list: true }),
-        ref('rubro_id', 'Rubro', 'rubros_presupuestales', { required: true }),
-        f('valor', 'Valor', 'money', { required: true, list: true }),
-        f('objeto', 'Objeto', 'text'),
-        en('estado', 'Estado', ['Expedido', 'Comprometido', 'Anulado'], { default: 'Expedido' }),
-      ] },
-      { key: 'registros_presupuestales', nombre: 'Registros (RP)', icono: 'task', display: 'numero', campos: [
-        f('numero', 'Número', 'string', { required: true, unique: true, list: true, search: true, len: 30 }),
-        ref('cdp_id', 'CDP', 'cdp', { required: true }),
-        ref('tercero_id', 'Tercero', 'terceros', { required: true }),
-        f('fecha', 'Fecha', 'date', { required: true, list: true }),
-        f('valor', 'Valor', 'money', { required: true, list: true }),
-        f('objeto', 'Objeto', 'text'),
-        en('estado', 'Estado', ['Vigente', 'Anulado', 'Pagado'], { default: 'Vigente' }),
-      ] },
-      { key: 'traslados_presupuestales', nombre: 'Traslados', icono: 'move_down', display: 'id', campos: [
-        f('fecha', 'Fecha', 'date', { required: true, list: true }),
-        ref('rubro_origen_id', 'Rubro origen', 'rubros_presupuestales', { required: true }),
-        ref('rubro_destino_id', 'Rubro destino', 'rubros_presupuestales', { required: true }),
-        f('valor', 'Valor', 'money', { required: true, list: true }),
-        f('acto_administrativo', 'Acto administrativo', 'string', { search: true }),
-      ] },
-    ],
-  },
-
-  // ───────────────────────────── AUDITORÍA
-  {
-    key: 'aud', nombre: 'Auditoría', icono: 'policy', color: '#4B5675',
-    opciones: [
-      { key: 'auditoria_log', nombre: 'Bitácora del sistema', icono: 'history', display: 'id', readonly: true, campos: [
-        f('fecha', 'Fecha', 'datetime', { list: true }),
-        f('usuario', 'Usuario', 'string', { list: true, search: true }),
-        f('accion', 'Acción', 'string', { list: true, search: true, len: 20 }),
-        f('entidad', 'Entidad', 'string', { list: true, search: true, len: 60 }),
-        f('registro_id', 'Registro', 'int', { list: true }),
-        f('detalle', 'Detalle', 'text'),
-        f('ip', 'IP', 'string', { len: 45 }),
-      ] },
-      { key: 'auditoria_cuentas', nombre: 'Auditoría de cuentas', icono: 'fact_check', display: 'id', campos: [
-        ref('factura_id', 'Factura', 'facturas', { required: true }),
-        f('auditor', 'Auditor', 'string', { list: true, search: true }),
-        f('fecha', 'Fecha', 'date', { required: true, list: true }),
-        f('valor_auditado', 'Valor auditado', 'money', { list: true }),
-        f('valor_glosado', 'Valor glosado', 'money', { list: true }),
-        en('estado', 'Estado', ['Pendiente', 'En revisión', 'Conciliada', 'Cerrada'], { default: 'Pendiente' }),
-        f('observaciones', 'Observaciones', 'text'),
-      ] },
-      { key: 'hallazgos', nombre: 'Hallazgos y planes de mejora', icono: 'flag', display: 'id', campos: [
-        f('fecha', 'Fecha', 'date', { required: true, list: true }),
-        f('modulo', 'Módulo / proceso', 'string', { list: true, search: true }),
-        en('tipo', 'Tipo', ['Clínico', 'Administrativo', 'Financiero', 'Calidad']),
-        f('descripcion', 'Descripción', 'text', { required: true }),
-        f('responsable', 'Responsable', 'string', { list: true }),
-        f('plan_accion', 'Plan de acción', 'text'),
-        en('estado', 'Estado', ['Abierto', 'En seguimiento', 'Cerrado'], { default: 'Abierto' }),
-      ] },
-    ],
-  },
-
-  // ───────────────────────────── HOSPITALIZACIÓN
-  {
-    key: 'hos', nombre: 'Hospitalización', icono: 'local_hospital', color: '#0090C8',
-    opciones: [
-      { key: 'ingresos_hospitalarios', nombre: 'Ingresos', icono: 'login', display: ['id', 'fecha_ingreso'], campos: [
-        ref('paciente_id', 'Paciente', 'pacientes', { required: true }),
-        ref('cama_id', 'Cama', 'camas', { required: true }),
-        ref('profesional_id', 'Médico tratante', 'profesionales'),
-        f('fecha_ingreso', 'Fecha ingreso', 'datetime', { required: true, list: true }),
-        en('origen', 'Origen', ['Urgencias', 'Consulta externa', 'Remisión', 'Programado']),
-        CIE10({ list: true }),
-        en('estado', 'Estado', ['Hospitalizado', 'Egresado'], { default: 'Hospitalizado' }),
-      ] },
-      { key: 'camas', nombre: 'Censo de camas', icono: 'bed', display: 'codigo', campos: [
-        f('codigo', 'Código', 'string', { required: true, unique: true, list: true, search: true, len: 20 }),
-        ref('pabellon_id', 'Pabellón', 'pabellones', { required: true }),
-        en('tipo', 'Tipo', ['Adulto', 'Pediátrica', 'Cuna', 'UCI']),
-        en('estado', 'Estado', ['Disponible', 'Ocupada', 'Mantenimiento', 'Reservada'], { default: 'Disponible' }),
-      ] },
-      { key: 'pabellones', nombre: 'Pabellones', icono: 'corporate_fare', display: 'nombre', campos: [
-        f('codigo', 'Código', 'string', { list: true, search: true, len: 20 }),
-        f('nombre', 'Nombre', 'string', { required: true, list: true, search: true }),
-        en('servicio', 'Servicio', ['Medicina interna', 'Cirugía', 'Pediatría', 'Ginecobstetricia', 'UCI', 'Otro']),
-        ref('sede_id', 'Sede', 'sedes'),
-      ] },
-      { key: 'evoluciones', nombre: 'Evoluciones médicas', icono: 'trending_up', display: 'id', campos: [
-        ref('ingreso_id', 'Ingreso', 'ingresos_hospitalarios', { required: true }),
-        f('fecha_hora', 'Fecha y hora', 'datetime', { required: true, list: true }),
-        ref('profesional_id', 'Profesional', 'profesionales', { required: true }),
-        f('subjetivo', 'S - Subjetivo', 'text'), f('objetivo', 'O - Objetivo', 'text'),
-        f('analisis', 'A - Análisis', 'text'), f('plan', 'P - Plan', 'text'),
-      ] },
-      { key: 'notas_enfermeria', nombre: 'Notas de enfermería', icono: 'edit_note', display: 'id', campos: [
-        ref('ingreso_id', 'Ingreso', 'ingresos_hospitalarios', { required: true }),
-        f('fecha_hora', 'Fecha y hora', 'datetime', { required: true, list: true }),
-        f('nota', 'Nota', 'text', { required: true }),
-        f('responsable', 'Responsable', 'string', { list: true }),
-      ] },
-      { key: 'egresos_hospitalarios', nombre: 'Egresos', icono: 'exit_to_app', display: 'id', campos: [
-        ref('ingreso_id', 'Ingreso', 'ingresos_hospitalarios', { required: true }),
-        f('fecha_egreso', 'Fecha egreso', 'datetime', { required: true, list: true }),
-        en('tipo', 'Tipo', ['Alta médica', 'Remisión', 'Voluntario', 'Fallecido'], { required: true }),
-        CIE10({ list: true }),
-        f('resumen', 'Epicrisis / resumen', 'text'),
       ] },
     ],
   },

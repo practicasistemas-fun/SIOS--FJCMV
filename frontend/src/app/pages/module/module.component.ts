@@ -17,7 +17,10 @@ import { CatalogService } from '../../core/catalog.service';
             </button>
           </div>
           <nav>
-            @for (o of m.opciones; track o.key) {
+            @for (o of m.opciones; track o.key; let i = $index) {
+              @if (o.grupo && (i === 0 || o.grupo !== m.opciones[i - 1].grupo)) {
+                <div class="grupo">{{ o.grupo }}</div>
+              }
               <a [routerLink]="['/m', m.key, o.key]" routerLinkActive="active" [title]="o.nombre">
                 <span class="icon">{{ o.icono }}</span><span class="lbl">{{ o.nombre }}</span>
               </a>
@@ -55,6 +58,9 @@ import { CatalogService } from '../../core/catalog.service';
     nav a:hover, .back:hover { background: #F1F5F9; }
     nav a.active { background: color-mix(in srgb, var(--c) 11%, white); color: var(--c); font-weight: 700; }
     nav a.active .icon { color: var(--c); font-variation-settings: 'FILL' 1; }
+    .grupo { margin: 12px 12px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .grupo:first-child { margin-top: 2px; }
+    .collapsed .grupo { height: 1px; margin: 8px 10px; background: var(--border); font-size: 0; }
     .back { margin-top: 10px; border-top: 1px solid var(--border); border-radius: 0; padding-top: 14px; }
     .collapsed .lbl, .collapsed .t { display: none; }
     .collapsed .side-head { flex-direction: column; }

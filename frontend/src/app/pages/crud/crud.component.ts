@@ -5,6 +5,7 @@ import { ApiService } from '../../core/api.service';
 import { CatalogService } from '../../core/catalog.service';
 import { ToastService } from '../../core/toast.service';
 import { Campo, OpcionSelect } from '../../core/models';
+import { CitasLoteComponent } from './citas-lote.component';
 
 type Fila = Record<string, any>;
 
@@ -15,7 +16,7 @@ type Fila = Record<string, any>;
  */
 @Component({
   selector: 'app-crud',
-  imports: [FormsModule, CurrencyPipe, DecimalPipe],
+  imports: [FormsModule, CurrencyPipe, DecimalPipe, CitasLoteComponent],
   templateUrl: './crud.component.html',
   styleUrl: './crud.component.css',
 })
@@ -50,6 +51,8 @@ export class CrudComponent {
   guardando = signal(false);
   aEliminar = signal<Fila | null>(null);
   detalle = signal<Fila | null>(null);
+  loteCitas = signal(false);
+  esCitas = computed(() => this.entidad() === 'citas');
 
   private timer?: ReturnType<typeof setTimeout>;
 
@@ -61,6 +64,7 @@ export class CrudComponent {
         this.busqueda.set('');
         this.orden.set({ campo: 'id', dir: 'desc' });
         this.cerrarForm();
+        this.loteCitas.set(false);
         this.cargar();
       });
     });

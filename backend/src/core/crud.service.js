@@ -129,11 +129,12 @@ function assertWritable(e, op) {
   if (e.inmutable && op !== 'create') throw new HttpError(403, `${e.nombre} no se puede modificar ni eliminar; registre un movimiento contrario`);
 }
 
-async function create(key, body, user) {
+/** Crea un registro usando una conexión/transacción ya abierta. */
+async function createWithConn(conn, key, body, user) {
   const e = getEntity(key);
   assertWritable(e, 'create');
   const h = hooks[key] || {};
-  return withTransaction(async (conn) => {
+  {
     const data = sanitize(e, body, true);
     if (h.beforeSave) await h.beforeSave(data, { conn, isCreate: true, user });
     const cols = Object.keys(data);
@@ -145,6 +146,24 @@ async function create(key, body, user) {
     if (h.afterSave) await h.afterSave(row, { conn, isCreate: true, user });
     await audit(conn, user, 'CREAR', key, r.insertId, data.password ? { ...data, password: '***' } : data);
     return row;
+  }
+}
+
+async function create(key, body, user) {
+  return withTransaction((conn) => createWithConn(conn, key, body, user));
+}
+
+/** Crea varios registros en una sola transacción: si uno falla, no se guarda ninguno. */
+async function createMany(key, bodies, user) {
+  return withTransaction(async (conn) => {
+    const rows = [];
+    for (const [i, b] of bodies.entries()) {
+      try { rows.push(await createWithConn(conn, key, b, user)); } catch (e) {
+        if (bodies.length > 1 && e.status) e.message = `Fila ${i + 1}: ${e.message}`;
+        throw e;
+      }
+    }
+    return rows;
   });
 }
 
@@ -180,4 +199,4 @@ async function remove(key, id, user) {
   });
 }
 
-module.exports = { list, get, options, create, update, remove, getEntity };
+module.exports = { list, get, options, create, createMany, update, remove, getEntity };
