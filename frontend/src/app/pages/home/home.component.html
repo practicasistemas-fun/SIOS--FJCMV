@@ -1,0 +1,54 @@
+<div class="page">
+  <section class="head">
+    <div>
+      <h1>{{ saludo }}, {{ primerNombre() }}</h1>
+      <p>Seleccione un módulo para comenzar a trabajar · <em>Es como estar en casa</em></p>
+    </div>
+    <div class="search">
+      <span class="icon">search</span>
+      <input class="input" placeholder="Buscar módulo u opción…" [value]="filtro()" (input)="filtro.set($any($event.target).value)">
+    </div>
+  </section>
+
+  @if (kpi(); as k) {
+    <section class="kpis">
+      <div class="kpi"><span class="icon fill" style="--c:#0028A0">groups</span><div><strong>{{ k.pacientes }}</strong><small>Pacientes activos</small></div></div>
+      <div class="kpi"><span class="icon fill" style="--c:#00A0E0">event_available</span><div><strong>{{ k.citasHoy }}</strong><small>Citas para hoy</small></div></div>
+      <div class="kpi"><span class="icon fill" style="--c:#DC2626">emergency</span><div><strong>{{ k.urgenciasActivas }}</strong><small>Pacientes en urgencias</small></div></div>
+      <div class="kpi"><span class="icon fill" style="--c:#0891B2">bed</span><div><strong>{{ k.camasOcupadas }}/{{ k.camasTotal }}</strong><small>Camas ocupadas</small></div></div>
+      <div class="kpi"><span class="icon fill" style="--c:#383080">badge</span><div><strong>{{ k.empleadosActivos }}</strong><small>Empleados de nómina</small></div></div>
+      <div class="kpi"><span class="icon fill" style="--c:#6A3FB5">assignment_ind</span><div><strong>{{ k.contratosOpsVigentes }}</strong><small>Contratos OPS vigentes</small></div></div>
+      <div class="kpi"><span class="icon fill" style="--c:#1F5FAF">payments</span><div><strong>{{ k.facturadoMes | currency:'COP':'symbol-narrow':'1.0-0' }}</strong><small>Facturado este mes</small></div></div>
+      <div class="kpi" [class.warn]="k.productosBajoStock + k.medicamentosBajoStock > 0">
+        <span class="icon fill" style="--c:#CA8A04">inventory</span>
+        <div><strong>{{ k.productosBajoStock + k.medicamentosBajoStock }}</strong><small>Ítems bajo stock mínimo</small></div>
+      </div>
+    </section>
+  }
+
+  <section class="grid">
+    @for (m of visibles(); track m.key) {
+      <button class="tile" [class.locked]="!m.permitido" [style.--c]="m.color" (click)="abrir(m)">
+        <span class="ico"><span class="icon">{{ m.icono }}</span></span>
+        <span class="info">
+          <strong>{{ m.nombre }}</strong>
+          <small>{{ m.opciones.length }} opciones</small>
+        </span>
+        <span class="icon go">{{ m.permitido ? 'chevron_right' : 'lock' }}</span>
+      </button>
+    }
+
+    @if (!filtro()) {
+      <button class="tile special update" (click)="actualizar()">
+        <span class="ico"><span class="icon">sync</span></span>
+        <span class="info"><strong>Actualizar</strong><small>Versión y novedades</small></span>
+        <span class="icon go">chevron_right</span>
+      </button>
+      <button class="tile special exit" (click)="salir()">
+        <span class="ico"><span class="icon">power_settings_new</span></span>
+        <span class="info"><strong>Salir</strong><small>Cerrar sesión</small></span>
+        <span class="icon go">chevron_right</span>
+      </button>
+    }
+  </section>
+</div>

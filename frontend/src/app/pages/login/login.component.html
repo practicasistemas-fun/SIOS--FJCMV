@@ -1,0 +1,54 @@
+<div class="wrap">
+  <section class="hero">
+    <div class="tag"><span class="icon">favorite</span> Fundación Desarrollo Humano</div>
+    <div class="hero-copy">
+      <h1>Es como estar<br>en casa.</h1>
+      <p>Sistema de información de la Fundación Desarrollo Humano Juan Carlos Marrugo Vega:
+         atención, talento humano, facturación, inventarios y más, conectados en un solo lugar.</p>
+    </div>
+    <ul class="pills">
+      <li><span class="icon">assignment_ind</span> Contratación OPS y nómina</li>
+      <li><span class="icon">verified_user</span> Acceso por roles</li>
+      <li><span class="icon">history</span> Bitácora de auditoría</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <form class="form" (ngSubmit)="ingresar()">
+      <app-logo [height]="132" class="form-logo" />
+      <h2>Iniciar sesión</h2>
+      <p class="sub">Ingrese sus credenciales para continuar</p>
+
+      <div class="field">
+        <label for="u">Usuario</label>
+        <div class="with-icon">
+          <span class="icon">person</span>
+          <input id="u" class="input" name="usuario" [(ngModel)]="usuario" autocomplete="username" autofocus>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="p">Contraseña</label>
+        <div class="with-icon">
+          <span class="icon">lock</span>
+          <input id="p" class="input" name="password" [type]="verPassword() ? 'text' : 'password'"
+                 [(ngModel)]="password" autocomplete="current-password">
+          <button type="button" class="eye" (click)="verPassword.set(!verPassword())" aria-label="Mostrar contraseña">
+            <span class="icon">{{ verPassword() ? 'visibility_off' : 'visibility' }}</span>
+          </button>
+        </div>
+      </div>
+
+      @if (error()) {
+        <div class="error"><span class="icon">error</span>{{ error() }}</div>
+      }
+
+      <button class="btn btn-primary submit" type="submit" [disabled]="cargando()">
+        @if (cargando()) { Ingresando… } @else { Ingresar <span class="icon">arrow_forward</span> }
+      </button>
+
+      <p class="demo">Demo: <code>admin</code> / <code>Admin123*</code></p>
+    </form>
+    <footer>© 2026 FUNJCMV · Fundación Desarrollo Humano Juan Carlos Marrugo Vega</footer>
+  </section>
+</div>

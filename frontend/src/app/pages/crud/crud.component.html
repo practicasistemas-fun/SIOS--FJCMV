@@ -1,0 +1,200 @@
+@if (opcion(); as op) {
+  <div class="toolbar">
+    <div class="title">
+      <span class="icon">{{ op.icono }}</span>
+      <div>
+        <h2>{{ op.nombre }}</h2>
+        <small>{{ total() | number }} registro{{ total() === 1 ? '' : 's' }}
+          @if (op.readonly) { · solo lectura } @if (op.inmutable) { · los movimientos no se editan }
+        </small>
+      </div>
+    </div>
+    <div class="actions">
+      <div class="search">
+        <span class="icon">search</span>
+        <input class="input" placeholder="Buscar…" [value]="busqueda()" (input)="buscar($any($event.target).value)">
+      </div>
+      <button class="btn" (click)="exportarCsv()" title="Exportar a CSV"><span class="icon">download</span><span class="hide-sm">Exportar</span></button>
+      @if (puedeCrear()) {
+        <button class="btn btn-primary" (click)="nuevo()"><span class="icon">add</span> Nuevo</button>
+      }
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="id" (click)="ordenar({ name: 'id', label: 'ID', type: 'int' })">#</th>
+            @for (c of columnas(); track c.name) {
+              <th (click)="ordenar(c)" [class.num]="c.type === 'money' || c.type === 'decimal' || c.type === 'int'">
+                {{ c.label }}
+                @if (orden().campo === c.name) { <span class="icon sort">{{ orden().dir === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</span> }
+              </th>
+            }
+            <th class="acc"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of filas(); track f['id']) {
+            <tr (dblclick)="puedeEditar() ? editar(f) : verDetalle(f)">
+              <td class="id">{{ f['id'] }}</td>
+              @for (c of columnas(); track c.name) {
+                @switch (c.type) {
+                  @case ('ref') { <td>{{ f[c.name + '__label'] ?? '—' }}</td> }
+                  @case ('bool') { <td><span class="badge" [class.ok]="f[c.name]" [class.off]="!f[c.name]">{{ f[c.name] ? 'Sí' : 'No' }}</span></td> }
+                  @case ('money') { <td class="num">{{ f[c.name] | currency:'COP':'symbol-narrow':'1.0-0' }}</td> }
+                  @case ('decimal') { <td class="num">{{ f[c.name] | number:'1.0-2' }}</td> }
+                  @case ('int') { <td class="num">{{ f[c.name] }}</td> }
+                  @case ('date') { <td>{{ fecha(f[c.name]) }}</td> }
+                  @case ('datetime') { <td>{{ fecha(f[c.name]) }}</td> }
+                  @case ('time') { <td>{{ f[c.name]?.slice(0, 5) }}</td> }
+                  @case ('enum') { <td>@if (f[c.name]) { <span class="chip" [class]="claseEstado(f[c.name])">{{ f[c.name] }}</span> }</td> }
+                  @default { <td class="txt">{{ f[c.name] }}</td> }
+                }
+              }
+              <td class="acc">
+                <button class="btn btn-ghost btn-icon" title="Ver detalle" (click)="verDetalle(f)"><span class="icon">visibility</span></button>
+                @if (puedeEditar()) {
+                  <button class="btn btn-ghost btn-icon" title="Editar" (click)="editar(f)"><span class="icon">edit</span></button>
+                  <button class="btn btn-ghost btn-icon del" title="Eliminar" (click)="aEliminar.set(f)"><span class="icon">delete</span></button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td [attr.colspan]="columnas().length + 2" class="empty">
+              @if (cargando()) { Cargando… } @else {
+                <span class="icon">inbox</span><p>No hay registros{{ busqueda() ? ' que coincidan con la búsqueda' : '' }}.</p>
+                @if (puedeCrear() && !busqueda()) { <button class="btn btn-primary" (click)="nuevo()"><span class="icon">add</span> Crear el primero</button> }
+              }
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+      <div>
+        <button class="btn btn-icon" [disabled]="pagina() === 1" (click)="irA(1)"><span class="icon">first_page</span></button>
+        <button class="btn btn-icon" [disabled]="pagina() === 1" (click)="irA(pagina() - 1)"><span class="icon">chevron_left</span></button>
+        <button class="btn btn-icon" [disabled]="pagina() >= totalPaginas()" (click)="irA(pagina() + 1)"><span class="icon">chevron_right</span></button>
+        <button class="btn btn-icon" [disabled]="pagina() >= totalPaginas()" (click)="irA(totalPaginas())"><span class="icon">last_page</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── Formulario (panel lateral) -->
+  @if (abierto()) {
+    <div class="overlay" (click)="cerrarForm()"></div>
+    <aside class="drawer">
+      <header>
+        <div>
+          <small>{{ op.nombre }}</small>
+          <h3>{{ editandoId() ? 'Editar registro #' + editandoId() : 'Nuevo registro' }}</h3>
+        </div>
+        <button class="btn btn-ghost btn-icon" (click)="cerrarForm()"><span class="icon">close</span></button>
+      </header>
+      <form class="body" (ngSubmit)="guardar()" #f="ngForm" id="crudForm">
+        @for (c of campos(); track c.name) {
+          @if (!(c.readonly && !editandoId())) {
+            <div class="field" [class.wide]="ancho(c)">
+              <label [for]="c.name">{{ c.label }} @if (c.required) { <span class="req">*</span> }</label>
+              @switch (c.type) {
+                @case ('text') {
+                  <textarea class="input" [id]="c.name" [name]="c.name" [(ngModel)]="form[c.name]" [required]="!!c.required" [disabled]="!!c.readonly"></textarea>
+                }
+                @case ('enum') {
+                  <select class="input" [id]="c.name" [name]="c.name" [(ngModel)]="form[c.name]" [required]="!!c.required">
+                    <option [ngValue]="null">— Seleccione —</option>
+                    @for (o of c.options; track o) { <option [ngValue]="o">{{ o }}</option> }
+                  </select>
+                }
+                @case ('ref') {
+                  <select class="input" [id]="c.name" [name]="c.name" [(ngModel)]="form[c.name]" [required]="!!c.required" [disabled]="!!c.readonly">
+                    <option [ngValue]="null">— Seleccione —</option>
+                    @for (o of refOpciones()[c.name] ?? []; track o.id) { <option [ngValue]="o.id">{{ o.label }}</option> }
+                  </select>
+                }
+                @case ('bool') {
+                  <label class="switch">
+                    <input type="checkbox" [name]="c.name" [(ngModel)]="form[c.name]" [disabled]="!!c.readonly">
+                    <span class="track"><span class="thumb"></span></span>
+                    <span>{{ form[c.name] ? 'Sí' : 'No' }}</span>
+                  </label>
+                }
+                @case ('modules') {
+                  <div class="checks">
+                    <label class="check all">
+                      <input type="checkbox" [checked]="(form[c.name] ?? []).includes('*')" (change)="toggleModulo(c.name, '*', $any($event.target).checked)"> Todos los módulos
+                    </label>
+                    @for (m of modulosDisponibles(); track m.key) {
+                      <label class="check">
+                        <input type="checkbox" [disabled]="(form[c.name] ?? []).includes('*')"
+                               [checked]="(form[c.name] ?? []).includes(m.key) || (form[c.name] ?? []).includes('*')"
+                               (change)="toggleModulo(c.name, m.key, $any($event.target).checked)"> {{ m.nombre }}
+                      </label>
+                    }
+                  </div>
+                }
+                @default {
+                  <input class="input" [id]="c.name" [name]="c.name" [type]="inputType(c)" [(ngModel)]="form[c.name]"
+                         [required]="!!c.required && !(c.type === 'password' && editandoId())" [disabled]="!!c.readonly"
+                         [step]="c.type === 'money' ? '0.01' : c.type === 'decimal' ? '0.01' : null"
+                         [placeholder]="c.type === 'password' && editandoId() ? 'Dejar vacío para no cambiar' : ''">
+                }
+              }
+              @if (c.hint) { <span class="hint">{{ c.hint }}</span> }
+              @if (c.readonly) { <span class="hint">Calculado automáticamente</span> }
+            </div>
+          }
+        }
+      </form>
+      <footer>
+        <button class="btn" type="button" (click)="cerrarForm()">Cancelar</button>
+        <button class="btn btn-primary" type="submit" form="crudForm" [disabled]="guardando() || f.invalid">
+          <span class="icon">save</span> {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </footer>
+    </aside>
+  }
+
+  <!-- ───────── Detalle -->
+  @if (detalle(); as d) {
+    <div class="overlay" (click)="detalle.set(null)"></div>
+    <aside class="drawer">
+      <header>
+        <div><small>{{ op.nombre }}</small><h3>Registro #{{ d['id'] }}</h3></div>
+        <button class="btn btn-ghost btn-icon" (click)="detalle.set(null)"><span class="icon">close</span></button>
+      </header>
+      <dl class="body detail">
+        @for (c of campos(); track c.name) {
+          @if (c.type !== 'password') {
+            <div [class.wide]="ancho(c)"><dt>{{ c.label }}</dt><dd>{{ valorDetalle(d, c) }}</dd></div>
+          }
+        }
+        <div><dt>Creado</dt><dd>{{ fecha(d['created_at']) }}</dd></div>
+        <div><dt>Actualizado</dt><dd>{{ fecha(d['updated_at']) }}</dd></div>
+      </dl>
+      @if (puedeEditar()) {
+        <footer><button class="btn btn-primary" (click)="detalle.set(null); editar(d)"><span class="icon">edit</span> Editar</button></footer>
+      }
+    </aside>
+  }
+
+  <!-- ───────── Confirmar eliminación -->
+  @if (aEliminar(); as d) {
+    <div class="overlay" (click)="aEliminar.set(null)"></div>
+    <div class="dialog card">
+      <span class="icon warn">warning</span>
+      <h3>¿Eliminar el registro #{{ d['id'] }}?</h3>
+      <p>Esta acción no se puede deshacer y quedará registrada en la bitácora de auditoría.</p>
+      <div class="row">
+        <button class="btn" (click)="aEliminar.set(null)">Cancelar</button>
+        <button class="btn btn-danger" (click)="confirmarEliminar()"><span class="icon">delete</span> Eliminar</button>
+      </div>
+    </div>
+  }
+} @else {
+  <div class="card empty-op">Opción no encontrada.</div>
+}
